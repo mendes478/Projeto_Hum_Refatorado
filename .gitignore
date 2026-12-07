@@ -1,0 +1,25 @@
+target/
+.classpath
+.project
+.settings/
+.idea/
+*.iml
+nbproject/
+nb-configuration.xml
+build/
+.DS_Store
+*.log
+docker-compose.override.yml
+*.war
+
+# Segredos locais (use .env.example como modelo)
+.env
+.env.*
+!.env.example
+
+# Banco e contatos do ServidorLocal
+.hum-local/
+contatos.csv
+
+# Arquivos locais
+db2support*.zip

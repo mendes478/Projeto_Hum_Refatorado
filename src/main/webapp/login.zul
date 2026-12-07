@@ -1,0 +1,36 @@
+<?page title="Entrar - HUM Comunicação" contentType="text/html;charset=UTF-8"?>
+<?link rel="stylesheet" type="text/css" href="/webjars/bootstrap/5.3.8/css/bootstrap.min.css"?>
+<?link rel="stylesheet" type="text/css" href="/css/custom.css"?>
+<zk xmlns:n="native">
+    <div sclass="pagina-login" viewModel="@id('vm') @init('com.empresa.humcomunicacao.viewmodel.PublicoVM')">
+        <n:div class="cartao-login">
+            <n:div class="titulo-login">Painel Administrativo de Comunicação</n:div>
+            <image src="/img/logo-hum.png" sclass="logo"/>
+
+            <n:label class="rotulo-login">Usuário <n:span class="obrigatorio">*</n:span></n:label>
+            <textbox value="@bind(vm.email)" type="email" placeholder="seu e-mail" focus="true" onOK="@command('entrar')"/>
+
+            <n:label class="rotulo-login">Senha <n:span class="obrigatorio">*</n:span></n:label>
+            <textbox value="@bind(vm.senha)" type="password" onOK="@command('entrar')"/>
+
+            <label value="@load(vm.erro)" visible="@load(not empty vm.erro)" sclass="bloco alert alert-danger py-2 small"/>
+
+            <n:div class="d-flex justify-content-between align-items-center mt-3">
+                <button label="Recuperar conta" onClick="@command('abrirRecuperacao')" sclass="link-recuperar"/>
+                <button label="Entrar" onClick="@command('entrar')" sclass="botao-verde"/>
+            </n:div>
+        </n:div>
+
+        <window title="Recuperar conta" visible="@load(vm.recuperando)" mode="modal" position="center"
+                closable="true" width="420px" onClose="@command('fecharRecuperacao')">
+            <n:div class="p-3">
+                <n:p>Informe o e-mail da sua conta. Enviaremos um link para criar uma nova senha.</n:p>
+                <textbox value="@bind(vm.emailRecuperacao)" type="email" placeholder="e-mail vinculado"
+                         sclass="form-control mb-3" onOK="@command('enviarRecuperacao')"/>
+                <n:div class="text-end">
+                    <button label="Enviar" onClick="@command('enviarRecuperacao')" sclass="botao-verde"/>
+                </n:div>
+            </n:div>
+        </window>
+    </div>
+</zk>

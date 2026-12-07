@@ -1,0 +1,158 @@
+<?page title="Novo Envio - HUM Comunicação" contentType="text/html;charset=UTF-8"?>
+<?link rel="stylesheet" type="text/css" href="/webjars/bootstrap/5.3.8/css/bootstrap.min.css"?>
+<?link rel="stylesheet" type="text/css" href="/css/custom.css"?>
+<?script type="text/javascript" src="/js/editor-email.js"?>
+<zk xmlns:n="native">
+    <div sclass="pagina">
+        <include src="/zul/sidebar.zul"/>
+        <div sclass="conteudo">
+            <include src="/zul/cabecalho.zul"/>
+
+            <div id="telaCampanha" sclass="corpo" viewModel="@id('vm') @init('com.empresa.humcomunicacao.viewmodel.CampanhaVM')">
+                <n:div class="barra-titulo">
+                    <n:h1>Novo Envio</n:h1>
+                    <label value="@load(empty vm.campanha.id ? '' : 'Editando: '.concat(vm.campanha.status.descricao))"
+                           sclass="small text-muted"/>
+                </n:div>
+
+                <n:div class="cartao-envio">
+                    <label value="@load(vm.agendadaPara)" visible="@load(vm.agendada)" sclass="bloco alert alert-info py-2 small"/>
+
+                    <n:label class="rotulo-campo">Nome da campanha</n:label>
+                    <textbox value="@bind(vm.campanha.titulo)" maxlength="200" placeholder="Insira o nome da campanha" sclass="campo-pilula"/>
+
+                    <n:label class="rotulo-campo">Assunto do e-mail</n:label>
+                    <textbox value="@bind(vm.campanha.assunto)" maxlength="200" placeholder="Insira o assunto da campanha" sclass="campo-pilula"/>
+
+                    <n:label class="rotulo-campo">Público</n:label>
+                    <div visible="@load(vm.envioRapido)">
+                        <label value="@load(vm.campanha.descricaoPublico.concat(' na tela de contatos'))" sclass="bloco small"/>
+                        <button label="Escolher segmentos" onClick="@command('usarSegmentos')" sclass="btn btn-sm btn-link p-0"/>
+                    </div>
+                    <div visible="@load(not vm.envioRapido)">
+                        <selectbox model="@load(vm.opcoesSegmento)" selectedItem="@bind(vm.escolha)"
+                                   onSelect="@command('escolherSegmento')" sclass="selecao campo-pilula">
+                            <template name="model" var="s">${s.nome}</template>
+                        </selectbox>
+                        <div children="@load(vm.escolhidos)" sclass="mt-2">
+                            <template name="children" var="s">
+                                <span sclass="chip">
+                                    <label value="@load(s.nome)"/>
+                                    <button label="×" onClick="@command('removerSegmento', s=s)" sclass="btn btn-sm btn-link p-0 ms-1"/>
+                                </span>
+                            </template>
+                        </div>
+                    </div>
+                    <label value="@load(vm.previa.resumo)" visible="@load(not empty vm.previa)" sclass="bloco small text-muted mt-1"/>
+
+                    <n:label class="rotulo-campo">Agendar data de envio</n:label>
+                    <datebox value="@bind(vm.dataAgendamento)" format="dd/MM/yyyy HH:mm" placeholder="sem data: envia ao criar"
+                             sclass="campo-data" hflex="1"/>
+
+                    <n:label class="rotulo-campo">Conteúdo</n:label>
+                    <div sclass="previa-newsletter" onClick="@command('editarConteudo')" tooltiptext="Escrever a newsletter">
+                        <label value="Clique para escrever a newsletter" visible="@load(empty vm.previaTexto and not vm.layoutEmUso)" sclass="text-muted"/>
+                        <html content="@load(vm.previaEmail)" visible="@load(vm.layoutEmUso)" sclass="miniatura-email"/>
+                        <label value="@load(vm.campanha.assunto)" visible="@load(not empty vm.previaTexto and not vm.layoutEmUso)" sclass="bloco fw-semibold"/>
+                        <label value="@load(vm.previaTexto)" visible="@load(not empty vm.previaTexto and not vm.layoutEmUso)" sclass="bloco small text-muted"/>
+                        <label value="@load('Canais: '.concat(vm.campanha.descricaoCanais))" sclass="bloco small mt-1 text-success"/>
+                    </div>
+
+                    <n:div class="text-center mt-4">
+                        <button label="Criar campanha" onClick="@command('criarCampanha')" sclass="botao-verde grande"/>
+                    </n:div>
+                    <n:div class="d-flex justify-content-center gap-3 mt-2">
+                        <button label="Salvar rascunho" onClick="@command('salvarRascunho')" sclass="btn btn-sm btn-link"/>
+                        <button label="Cancelar agendamento" visible="@load(vm.agendada)" onClick="@command('cancelarAgendamento')"
+                                sclass="btn btn-sm btn-link text-danger"/>
+                    </n:div>
+                </n:div>
+
+                <window title="Newsletter" visible="@load(vm.editandoConteudo)" mode="modal" position="center" closable="true"
+                        width="640px" onClose="@command('fecharConteudo')" sclass="janela-newsletter">
+                    <n:div class="p-3">
+                        <div visible="@load(vm.campanha.usaEmail)" sclass="mb-3">
+                            <n:label class="rotulo-campo mt-0">Visual do e-mail</n:label>
+                            <html content="@load(vm.previaEmail)" visible="@load(vm.layoutEmUso)" sclass="miniatura-email"/>
+                            <label value="Layout padrão do HUM, com a mensagem e o botão da notícia. Para escolher cores, imagens e blocos, personalize no editor."
+                                   visible="@load(not vm.layoutEmUso)" sclass="bloco small text-muted mb-2"/>
+                            <n:div class="d-flex align-items-center gap-3">
+                                <button label="@load(vm.layoutEmUso ? 'Editar layout' : 'Personalizar no editor visual')"
+                                        onClick="@command('abrirEditorEmail')" sclass="botao-verde"/>
+                                <button label="Voltar ao layout padrão" visible="@load(vm.layoutEmUso)"
+                                        onClick="@command('removerLayoutEmail')" sclass="btn btn-sm btn-link text-danger"/>
+                            </n:div>
+                        </div>
+
+                        <label value="@load(vm.avisoEndereco)" visible="@load(vm.semEnderecoPublico)" sclass="bloco alert alert-warning py-2 small mb-3"/>
+
+                        <label value="@load(vm.rotuloMensagem)" sclass="rotulo-campo"/>
+                        <textbox value="@bind(vm.campanha.conteudo)" multiline="true" rows="8" sclass="form-control mb-1"
+                                 onChange="@command('textoAlterado')"
+                                 placeholder="Texto da notícia. Deixe uma linha em branco entre parágrafos."/>
+                        <label value="@load(vm.dicaMensagem)" sclass="bloco small text-muted mb-3"/>
+
+                        <n:label class="rotulo-campo">Link da notícia completa (opcional)</n:label>
+                        <textbox value="@bind(vm.campanha.linkNoticia)" maxlength="1000" placeholder="https://..." sclass="form-control mb-1"
+                                 onChange="@command('textoAlterado')"/>
+                        <label value="@load(vm.dicaLink)" sclass="bloco small text-muted mb-3"/>
+
+                        <n:label class="rotulo-campo">Canais de envio</n:label>
+                        <n:div class="d-flex gap-4 mb-2">
+                            <checkbox label="E-mail" checked="@bind(vm.campanha.canalEmail)" onCheck="@command('canaisAlterados')"/>
+                            <checkbox label="WhatsApp" checked="@bind(vm.campanha.canalWhatsapp)" onCheck="@command('canaisAlterados')"/>
+                        </n:div>
+                        <div visible="@load(vm.ambosCanais)" sclass="small mb-2">
+                            <n:div class="text-muted mb-1">Quem tem e-mail e celular recebe por um só canal:</n:div>
+                            <radiogroup selectedIndex="@bind(vm.prioridade)" onCheck="@command('canaisAlterados')">
+                                <radio label="Preferir WhatsApp" sclass="me-3"/>
+                                <radio label="Preferir e-mail"/>
+                            </radiogroup>
+                        </div>
+
+                        <div visible="@load(vm.campanha.usaWhatsapp)">
+                            <n:label class="rotulo-campo">Imagem do WhatsApp (opcional)</n:label>
+                            <n:div class="d-flex align-items-center gap-3">
+                                <button label="@load(empty vm.campanha.imagemWhatsapp ? 'Escolher imagem' : 'Trocar imagem')"
+                                        upload="true,accept=image/png|image/jpeg,maxsize=5120"
+                                        onUpload="@command('receberImagemWhatsapp', evento=event)" sclass="botao-cinza"/>
+                                <button label="Remover imagem" visible="@load(not empty vm.campanha.imagemWhatsapp)"
+                                        onClick="@command('removerImagemWhatsapp')" sclass="btn btn-sm btn-link text-danger"/>
+                            </n:div>
+                            <n:div class="small text-muted mt-1">Vai no topo da mensagem. PNG ou JPG, até 5 MB. Se o layout do e-mail tiver uma imagem, ela é usada até você trocar.</n:div>
+
+                            <n:label class="rotulo-campo">Como vai chegar no WhatsApp</n:label>
+                            <html content="@load(vm.previaWhatsapp)" sclass="previa-whatsapp"/>
+                            <label value="Passou de 1024 caracteres, o limite da legenda: a imagem vai primeiro e o texto em uma segunda mensagem."
+                                   visible="@load(vm.legendaSeparada)" sclass="bloco small text-muted mt-1"/>
+                        </div>
+
+                        <div visible="@load(vm.campanha.usaEmail)">
+                            <n:label class="rotulo-campo">Enviar um e-mail de teste</n:label>
+                            <n:div class="d-flex align-items-center gap-2">
+                                <textbox value="@bind(vm.emailTeste)" placeholder="seu@email.com" hflex="1" sclass="form-control"
+                                         onOK="@command('enviarTesteEmail')"/>
+                                <button label="Enviar teste" onClick="@command('enviarTesteEmail')" sclass="botao-cinza"/>
+                            </n:div>
+                        </div>
+
+                        <div visible="@load(vm.campanha.usaWhatsapp)">
+                            <n:label class="rotulo-campo">Enviar um WhatsApp de teste</n:label>
+                            <n:div class="d-flex align-items-center gap-2">
+                                <textbox value="@bind(vm.telefoneTeste)" placeholder="(44) 99999-1234" hflex="1" sclass="form-control"
+                                         onOK="@command('enviarTesteWhatsapp')"/>
+                                <button label="Enviar teste" onClick="@command('enviarTesteWhatsapp')" sclass="botao-cinza"/>
+                            </n:div>
+                        </div>
+
+                        <n:div class="small text-muted mt-1">Os testes vão como está na tela, mesmo sem salvar, e não entram nas métricas.</n:div>
+
+                        <n:div class="text-end mt-3">
+                            <button label="Concluir" onClick="@command('fecharConteudo')" sclass="botao-verde"/>
+                        </n:div>
+                    </n:div>
+                </window>
+            </div>
+        </div>
+    </div>
+</zk>

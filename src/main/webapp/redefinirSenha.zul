@@ -1,0 +1,32 @@
+<?page title="Nova senha - HUM Comunicação" contentType="text/html;charset=UTF-8"?>
+<?link rel="stylesheet" type="text/css" href="/webjars/bootstrap/5.3.8/css/bootstrap.min.css"?>
+<?link rel="stylesheet" type="text/css" href="/css/custom.css"?>
+<zk xmlns:n="native">
+    <div sclass="pagina-login" viewModel="@id('vm') @init('com.empresa.humcomunicacao.viewmodel.PublicoVM')">
+        <n:div class="cartao-login">
+            <n:div class="titulo-login">Painel Administrativo de Comunicação</n:div>
+            <image src="/img/logo-hum.png" sclass="logo"/>
+
+            <div visible="@load(vm.tokenValido and not vm.senhaAlterada)">
+                <n:label class="rotulo-login">Nova senha</n:label>
+                <textbox value="@bind(vm.novaSenha)" type="password"/>
+                <n:label class="rotulo-login">Repita a nova senha</n:label>
+                <textbox value="@bind(vm.confirmacao)" type="password" onOK="@command('confirmarNovaSenha')"/>
+                <label value="@load(vm.erro)" visible="@load(not empty vm.erro)" sclass="bloco alert alert-danger py-2 small"/>
+                <n:div class="text-end mt-3">
+                    <button label="Confirmar" onClick="@command('confirmarNovaSenha')" sclass="botao-verde"/>
+                </n:div>
+            </div>
+
+            <div visible="@load(vm.senhaAlterada)">
+                <n:p>Senha alterada com sucesso.</n:p>
+                <button label="Entrar" onClick="@command('irLogin')" sclass="botao-verde"/>
+            </div>
+
+            <div visible="@load(not vm.tokenValido)">
+                <n:p>Este link de recuperação é inválido ou expirou.</n:p>
+                <button label="Voltar ao login" onClick="@command('irLogin')" sclass="botao-verde"/>
+            </div>
+        </n:div>
+    </div>
+</zk>

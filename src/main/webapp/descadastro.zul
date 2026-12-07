@@ -1,0 +1,33 @@
+<?page title="Descadastro - HUM Comunicação" contentType="text/html;charset=UTF-8"?>
+<?link rel="stylesheet" type="text/css" href="/webjars/bootstrap/5.3.8/css/bootstrap.min.css"?>
+<?link rel="stylesheet" type="text/css" href="/css/custom.css"?>
+<zk xmlns:n="native">
+    <div sclass="pagina-login" viewModel="@id('vm') @init('com.empresa.humcomunicacao.viewmodel.PublicoVM')">
+        <n:div class="cartao-login text-center">
+            <image src="/img/logo-hum.png" sclass="logo"/>
+
+            <div visible="@load(vm.estadoDescadastro eq 'valido')">
+                <n:h5>Deixar de receber as notícias do HUM?</n:h5>
+                <n:p class="text-muted">Você não receberá mais mensagens por e-mail nem por WhatsApp da comunicação
+                    interna do Hospital Universitário.</n:p>
+                <button label="Sim, quero me descadastrar" onClick="@command('confirmarDescadastro')" sclass="botao-verde"/>
+            </div>
+            <div visible="@load(vm.estadoDescadastro eq 'concluido')">
+                <n:h5>Pronto!</n:h5>
+                <n:p class="text-muted">Seu pedido foi registrado. Se mudar de ideia, fale com o Setor de Comunicação.</n:p>
+            </div>
+            <div visible="@load(vm.estadoDescadastro eq 'jaDescadastrado')">
+                <n:h5>Você já está descadastrado(a).</n:h5>
+                <n:p class="text-muted">Nenhuma nova mensagem será enviada para você.</n:p>
+            </div>
+            <div visible="@load(vm.estadoDescadastro eq 'invalido')">
+                <n:h5>Link inválido</n:h5>
+                <n:p class="text-muted">Use o link que veio no rodapé da mensagem que você recebeu.</n:p>
+            </div>
+            <div visible="@load(vm.estadoDescadastro eq 'erro')">
+                <n:h5>Não foi possível concluir agora</n:h5>
+                <n:p class="text-muted">Tente novamente em alguns minutos.</n:p>
+            </div>
+        </n:div>
+    </div>
+</zk>

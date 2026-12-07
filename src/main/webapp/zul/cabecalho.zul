@@ -1,0 +1,97 @@
+<zk xmlns:n="native">
+    <div sclass="cabecalho" viewModel="@id('cab') @init('com.empresa.humcomunicacao.viewmodel.CabecalhoVM')">
+        <timer delay="30000" repeats="true" onTimer="@command('atualizarNotificacoes')"/>
+
+        <button label="@load(cab.primeiroNome)" iconSclass="z-icon-user-o" sclass="botao-cabecalho"
+                popup="popUsuario, position=after_end" onClick="@command('abrirPainel')"/>
+        <div sclass="sino">
+            <button iconSclass="z-icon-bell-o" sclass="botao-cabecalho" tooltiptext="Notificações"
+                    popup="popNotificacoes, position=after_end" onClick="@command('abrirNotificacoes')"/>
+            <label value="@load(cab.naoLidas)" visible="@load(cab.naoLidas gt 0)" sclass="sino-contador"/>
+        </div>
+
+        <popup id="popUsuario" sclass="popup-hum">
+            <n:div class="painel-usuario">
+                <n:div class="d-flex gap-3 align-items-center mb-3">
+                    <n:div class="avatar"><n:i class="z-icon-user"/></n:div>
+                    <n:div>
+                        <label value="@load(cab.nome)" sclass="bloco fw-semibold"/>
+                        <label value="@load('Sessão atual: '.concat(cab.duracaoSessao))" sclass="bloco small"/>
+                        <label value="@load('Último acesso: '.concat(cab.ultimoAcesso))" sclass="bloco small text-muted"/>
+                    </n:div>
+                </n:div>
+                <label value="@load('E-mail vinculado: '.concat(cab.email))" sclass="bloco small fw-semibold mb-3"/>
+                <n:div class="d-grid gap-2">
+                    <button label="Alterar nome de usuário" onClick="@command('editarContaNome')" sclass="botao-cinza"/>
+                    <button label="Alterar e-mail vinculado" onClick="@command('editarContaEmail')" sclass="botao-cinza"/>
+                    <button label="Alterar a senha" onClick="@command('editarContaSenha')" sclass="botao-cinza"/>
+                    <button label="Gerenciar contas de acesso" onClick="@command('abrirContas')" sclass="botao-cinza"/>
+                    <button label="Sair da sessão" onClick="@command('sair')" sclass="botao-cinza"/>
+                </n:div>
+            </n:div>
+        </popup>
+
+        <popup id="popNotificacoes" sclass="popup-hum">
+            <div sclass="lista-notificacoes" children="@load(cab.notificacoes)">
+                <template name="children" var="n">
+                    <div sclass="@load(n.naoLida ? 'notificacao nao-lida' : 'notificacao')">
+                        <label value="@load(n.mensagem)"/>
+                        <label value="@load(cab.quando(n))" sclass="quando"/>
+                    </div>
+                </template>
+            </div>
+            <label value="Nenhuma notificação ainda." visible="@load(empty cab.notificacoes)" sclass="bloco p-3 small text-muted"/>
+        </popup>
+
+        <window title="@load(cab.tituloEdicao)" visible="@bind(cab.editando)" mode="modal" position="center"
+                closable="true" width="440px" onClose="@command('fecharEdicao', evento=event)">
+            <n:div class="p-3">
+                <div visible="@load(not cab.modoSenha)">
+                    <textbox value="@bind(cab.valor)" sclass="form-control" onOK="@command('confirmarEdicao')"/>
+                </div>
+                <div visible="@load(cab.modoSenha)">
+                    <textbox value="@bind(cab.senhaAtual)" type="password" placeholder="Senha atual" sclass="form-control mb-2"/>
+                    <textbox value="@bind(cab.novaSenha)" type="password" placeholder="Nova senha (mínimo 8 caracteres)" sclass="form-control mb-2"/>
+                    <textbox value="@bind(cab.confirmacao)" type="password" placeholder="Repita a nova senha" sclass="form-control"
+                             onOK="@command('confirmarEdicao')"/>
+                </div>
+                <n:div class="text-end mt-3">
+                    <button label="Confirmar" onClick="@command('confirmarEdicao')" sclass="botao-verde"/>
+                </n:div>
+            </n:div>
+        </window>
+
+        <window title="Contas de acesso" visible="@load(cab.gerindoContas)" mode="modal" position="center"
+                closable="true" width="680px" onClose="@command('fecharContas', evento=event)">
+            <n:div class="p-3">
+                <listbox model="@load(cab.contas)" sclass="tabela mb-3">
+                    <listhead>
+                        <listheader label="Nome"/>
+                        <listheader label="E-mail"/>
+                        <listheader label="Último acesso" width="140px"/>
+                        <listheader width="90px"/>
+                    </listhead>
+                    <template name="model" var="c">
+                        <listitem>
+                            <listcell label="@load(c.nome)"/>
+                            <listcell label="@load(c.email)"/>
+                            <listcell label="@load(cab.acesso(c))"/>
+                            <listcell>
+                                <label value="você" visible="@load(cab.isPropria(c))" sclass="badge text-bg-light"/>
+                                <button label="Excluir" visible="@load(not cab.isPropria(c))" onClick="@command('excluirConta', c=c)"
+                                        sclass="btn btn-sm btn-outline-danger"/>
+                            </listcell>
+                        </listitem>
+                    </template>
+                </listbox>
+                <n:div class="fw-semibold mb-2">Nova conta</n:div>
+                <n:div class="d-flex gap-2">
+                    <textbox value="@bind(cab.nomeNova)" placeholder="Nome" sclass="form-control"/>
+                    <textbox value="@bind(cab.emailNova)" placeholder="E-mail" sclass="form-control"/>
+                    <textbox value="@bind(cab.senhaNova)" type="password" placeholder="Senha" sclass="form-control"/>
+                    <button label="Criar" onClick="@command('criarConta')" sclass="botao-verde"/>
+                </n:div>
+            </n:div>
+        </window>
+    </div>
+</zk>

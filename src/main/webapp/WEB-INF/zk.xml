@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<zk>
+    <library-property>
+        <name>org.zkoss.zul.theme.preferred</name>
+        <value>iceblue</value>
+    </library-property>
+
+    <library-property>
+        <name>org.zkoss.web.preferred.locale</name>
+        <value>pt_BR</value>
+    </library-property>
+
+    <system-config>
+        <max-upload-size>10240</max-upload-size>
+    </system-config>
+</zk>

@@ -1,0 +1,163 @@
+<?page title="Início - HUM Comunicação" contentType="text/html;charset=UTF-8"?>
+<?link rel="stylesheet" type="text/css" href="/webjars/bootstrap/5.3.8/css/bootstrap.min.css"?>
+<?link rel="stylesheet" type="text/css" href="/css/custom.css"?>
+<zk xmlns:n="native">
+    <div sclass="pagina">
+        <include src="/zul/sidebar.zul"/>
+        <div sclass="conteudo">
+            <include src="/zul/cabecalho.zul"/>
+
+            <div sclass="corpo" viewModel="@id('vm') @init('com.empresa.humcomunicacao.viewmodel.InicioVM')">
+                <timer delay="30000" repeats="true" onTimer="@command('atualizar')"/>
+
+                <n:div class="barra-titulo">
+                    <n:h1>Início</n:h1>
+                    <n:div class="d-flex gap-3 align-items-center flex-wrap">
+                        <label value="@load('Atualizado às '.concat(vm.atualizadoEm))" sclass="small text-muted"/>
+                        <button iconSclass="z-icon-refresh" tooltiptext="Atualizar agora" onClick="@command('atualizar')" sclass="botao-icone"/>
+                        <n:div class="segmentado">
+                            <button label="7 dias" onClick="@command('periodo', p='7')" sclass="@load(vm.classePeriodo('7'))"/>
+                            <button label="30 dias" onClick="@command('periodo', p='30')" sclass="@load(vm.classePeriodo('30'))"/>
+                            <button label="12 meses" onClick="@command('periodo', p='365')" sclass="@load(vm.classePeriodo('365'))"/>
+                        </n:div>
+                    </n:div>
+                </n:div>
+
+                <label value="@load(vm.erro)" visible="@load(not empty vm.erro)" sclass="bloco alert alert-danger"/>
+
+                <n:div class="painel">
+                    <n:div class="painel-titulo">Indicadores</n:div>
+                    <n:div class="row g-3">
+                        <n:div class="col-md-6 col-xl-3">
+                            <div sclass="cartao-indicador" onClick="@command('ir', pagina='/zul/contatos.zul')" tooltiptext="Ver contatos">
+                                <n:span class="rotulo">Total Inscritos</n:span>
+                                <label value="@load(vm.inscritos)" sclass="numero"/>
+                                <n:span class="rodape">recebendo mensagens</n:span>
+                            </div>
+                        </n:div>
+                        <n:div class="col-md-6 col-xl-3">
+                            <div sclass="cartao-indicador" onClick="@command('ir', pagina='/zul/relatorios.zul')" tooltiptext="Ver relatórios">
+                                <n:span class="rotulo">Taxa de Cliques</n:span>
+                                <label value="@load(vm.resumo.taxaCliquesFormatada)" sclass="numero"/>
+                                <label value="@load('abertura de e-mails: '.concat(vm.resumo.taxaAberturaFormatada))" sclass="rodape"/>
+                            </div>
+                        </n:div>
+                        <n:div class="col-md-6 col-xl-3">
+                            <div sclass="cartao-indicador" onClick="@command('ir', pagina='/zul/campanhas.zul')" tooltiptext="Ver campanhas">
+                                <n:span class="rotulo">Mensagens Enviadas</n:span>
+                                <label value="@load(vm.resumo.totalEnviados)" sclass="numero"/>
+                                <label value="@load(vm.rotuloPeriodo)" sclass="rodape"/>
+                            </div>
+                        </n:div>
+                        <n:div class="col-md-6 col-xl-3">
+                            <div sclass="cartao-indicador" onClick="@command('ir', pagina='/zul/contatos.zul')" tooltiptext="Ver contatos">
+                                <n:span class="rotulo">Descadastros (opt-out)</n:span>
+                                <label value="@load(vm.descadastrados)" sclass="numero"/>
+                                <label value="@load(vm.percentualDescadastro)" sclass="rodape"/>
+                            </div>
+                        </n:div>
+                    </n:div>
+                </n:div>
+
+                <n:div class="painel">
+                    <n:div class="painel-titulo">Engajamento e Impacto</n:div>
+                    <n:div class="row g-3">
+                        <n:div class="col-lg-7">
+                            <n:div class="cartao-claro grafico">
+                                <n:div class="d-flex justify-content-between">
+                                    <n:span class="fw-semibold">Campanhas do período</n:span>
+                                    <n:span class="legenda"><n:i class="cor aberturas"/>Aberturas <n:i class="cor cliques"/>Cliques</n:span>
+                                </n:div>
+                                <label value="@load(vm.engajamento)" sclass="bloco small text-muted"/>
+                                <n:div class="area">
+                                    <n:div class="eixo-y">
+                                        <label value="@load(vm.eixo)"/>
+                                        <label value="@load(vm.eixoMeio)"/>
+                                        <n:span>0</n:span>
+                                    </n:div>
+                                    <div sclass="colunas" children="@load(vm.colunas)">
+                                        <template name="children" var="c">
+                                            <div sclass="coluna" tooltiptext="@load(c.dica)" onClick="@command('abrirCampanha', id=c.id)">
+                                                <n:div class="barras">
+                                                    <div sclass="barra aberturas" style="@load(c.estiloAberturas)"/>
+                                                    <div sclass="barra cliques" style="@load(c.estiloCliques)"/>
+                                                </n:div>
+                                                <label value="@load(c.titulo)" sclass="nome"/>
+                                            </div>
+                                        </template>
+                                    </div>
+                                </n:div>
+                                <label value="Nenhuma campanha enviada neste período." visible="@load(empty vm.colunas)"
+                                       sclass="bloco small text-muted text-center"/>
+                            </n:div>
+                        </n:div>
+                        <n:div class="col-lg-5">
+                            <div sclass="cartao-medio ultimo-disparo" onClick="@command('abrirCampanha', id=vm.ultimaId)"
+                                 tooltiptext="Ver relatório da campanha">
+                                <n:span class="rotulo">Último Disparo</n:span>
+                                <label value="@load(vm.ultimaTitulo)" sclass="grande"/>
+                                <label value="@load(vm.ultimaSituacao)" sclass="badge text-bg-light"/>
+                                <n:hr/>
+                                <n:span class="rotulo">Data</n:span>
+                                <label value="@load(vm.ultimaData)" sclass="medio"/>
+                                <n:span class="rotulo">Receptores</n:span>
+                                <label value="@load(vm.ultimaReceptores)" sclass="medio"/>
+                                <n:span class="rotulo">Impacto</n:span>
+                                <label value="@load(vm.ultimaImpacto)" sclass="medio"/>
+                            </div>
+                        </n:div>
+                    </n:div>
+                </n:div>
+
+                <n:div class="painel">
+                    <n:div class="painel-titulo">Canais de envio</n:div>
+                    <n:div class="row g-3">
+                        <n:div class="col-lg-4">
+                            <n:div class="cartao-canal">
+                                <n:i class="z-icon-envelope-o"/>
+                                <n:div class="flex-grow-1">
+                                    <n:div class="fw-semibold">E-mail</n:div>
+                                    <label value="@load(vm.statusEmail)" sclass="@load(vm.emailReal ? 'bloco small text-success' : 'bloco small text-warning')"/>
+                                </n:div>
+                                <button label="Testar" onClick="@command('abrirTesteEmail')" sclass="botao-cinza"/>
+                            </n:div>
+                        </n:div>
+                        <n:div class="col-lg-4">
+                            <n:div class="cartao-canal">
+                                <n:i class="z-icon-whatsapp"/>
+                                <n:div class="flex-grow-1">
+                                    <n:div class="fw-semibold">WhatsApp</n:div>
+                                    <label value="@load(vm.statusWhatsapp)" sclass="@load(vm.whatsappReal ? 'bloco small text-success' : 'bloco small text-warning')"/>
+                                </n:div>
+                                <button label="Testar" onClick="@command('abrirTesteWhatsapp')" sclass="botao-cinza"/>
+                            </n:div>
+                        </n:div>
+                        <n:div class="col-lg-4">
+                            <n:div class="cartao-canal">
+                                <n:i class="z-icon-tachometer"/>
+                                <n:div class="flex-grow-1">
+                                    <n:div class="fw-semibold">Cota de hoje</n:div>
+                                    <label value="@load(vm.cota)" sclass="bloco small"/>
+                                </n:div>
+                                <button label="Métricas" visible="@load(vm.emailReal)" tooltiptext="Buscar aberturas e cliques no Brevo"
+                                        onClick="@command('buscarMetricas')" sclass="botao-cinza"/>
+                            </n:div>
+                        </n:div>
+                    </n:div>
+                </n:div>
+
+                <window visible="@bind(vm.testando)" title="@load(vm.tituloTeste)" mode="modal" position="center"
+                        closable="true" width="420px" onClose="@command('fecharTeste', evento=event)">
+                    <n:div class="p-3">
+                        <n:p class="small text-muted">Envia uma mensagem curta de teste pelo provedor configurado.</n:p>
+                        <textbox value="@bind(vm.destinoTeste)" placeholder="@load(vm.dicaTeste)" sclass="form-control mb-3"
+                                 onOK="@command('enviarTeste')"/>
+                        <n:div class="text-end">
+                            <button label="Enviar teste" onClick="@command('enviarTeste')" sclass="botao-verde"/>
+                        </n:div>
+                    </n:div>
+                </window>
+            </div>
+        </div>
+    </div>
+</zk>

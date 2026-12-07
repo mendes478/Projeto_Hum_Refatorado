@@ -1,0 +1,204 @@
+<?page title="Gestão de Contatos - HUM Comunicação" contentType="text/html;charset=UTF-8"?>
+<?link rel="stylesheet" type="text/css" href="/webjars/bootstrap/5.3.8/css/bootstrap.min.css"?>
+<?link rel="stylesheet" type="text/css" href="/css/custom.css"?>
+<zk xmlns:n="native">
+    <div sclass="pagina">
+        <include src="/zul/sidebar.zul"/>
+        <div sclass="conteudo">
+            <include src="/zul/cabecalho.zul"/>
+
+            <div sclass="corpo" viewModel="@id('vm') @init('com.empresa.humcomunicacao.viewmodel.ContatosVM')">
+                <n:div class="barra-titulo">
+                    <n:h1>Gestão de Contatos</n:h1>
+                    <n:div class="d-flex gap-2 flex-wrap">
+                        <button label="Adicionar Contato" iconSclass="z-icon-plus" onClick="@command('novoContato')" sclass="botao-cinza"/>
+                        <button label="Importar Contatos" iconSclass="z-icon-upload" onClick="@command('abrirImportacao')" sclass="botao-cinza"/>
+                        <button label="Novo Envio" iconSclass="z-icon-send-o" onClick="@command('novoEnvio')"
+                                tooltiptext="Cria uma campanha para os contatos marcados" sclass="botao-verde"/>
+                    </n:div>
+                </n:div>
+
+                <n:div class="d-flex gap-2 flex-wrap mb-3">
+                    <selectbox model="@load(vm.filtrosSegmento)" selectedItem="@bind(vm.filtroSegmento)"
+                               onSelect="@command('filtrar')" sclass="selecao">
+                        <template name="model" var="o">${o.rotulo}</template>
+                    </selectbox>
+                    <selectbox model="@load(vm.filtrosSituacao)" selectedItem="@bind(vm.filtroSituacao)"
+                               onSelect="@command('filtrar')" sclass="selecao">
+                        <template name="model" var="o">${o.rotulo}</template>
+                    </selectbox>
+                    <n:div class="pesquisa ms-auto">
+                        <n:i class="z-icon-search"/>
+                        <textbox placeholder="Pesquisar por nome, CPF, telefone ou e-mail" instant="true"
+                                 onChanging="@command('pesquisar', valor=event.value)"/>
+                    </n:div>
+                </n:div>
+
+                <listbox model="@load(vm.contatos)" sclass="tabela" emptyMessage="Nenhum contato encontrado.">
+                    <listhead>
+                        <listheader width="48px"/>
+                        <listheader label="CPF" width="160px"/>
+                        <listheader label="Nome" hflex="3"/>
+                        <listheader label="Telefone" width="170px"/>
+                        <listheader label="E-mail" hflex="3"/>
+                        <listheader label="Segmento" hflex="2"/>
+                        <listheader label="Situação" width="150px"/>
+                        <listheader width="44px"/>
+                    </listhead>
+                    <template name="model" var="c">
+                        <listitem>
+                            <listcell><checkbox checked="@bind(c.selecionado)" onCheck="@command('selecionar')"/></listcell>
+                            <listcell label="@load(vm.cpfFormatado(c))"/>
+                            <listcell label="@load(c.nome)"/>
+                            <listcell label="@load(empty c.telefone ? '-' : c.telefone)"/>
+                            <listcell>
+                                <label value="@load(vm.resumoEmails(c))" sclass="clicavel" onClick="@command('abrirContato', c=c)"/>
+                            </listcell>
+                            <listcell>
+                                <label value="@load(vm.resumoSegmentos(c))" sclass="clicavel" onClick="@command('abrirContato', c=c)"/>
+                            </listcell>
+                            <listcell>
+                                <label value="@load(c.descadastrado ? 'Descadastrado' : 'Recebendo')"
+                                       sclass="@load(c.descadastrado ? 'situacao descadastrado' : 'situacao recebendo')"
+                                       tooltiptext="Clique para mudar" onClick="@command('alternarDescadastro', c=c)"/>
+                            </listcell>
+                            <listcell>
+                                <button iconSclass="z-icon-angle-right" tooltiptext="Abrir contato" onClick="@command('abrirContato', c=c)"
+                                        sclass="botao-icone"/>
+                            </listcell>
+                        </listitem>
+                    </template>
+                </listbox>
+
+                <n:div class="d-flex justify-content-between align-items-center mt-3">
+                    <paging pageSize="@load(vm.tamanhoPagina)" totalSize="@load(vm.total)" activePage="@load(vm.pagina)"
+                            onPaging="@command('irParaPagina', pagina=event.activePage)"/>
+                    <label value="@load(vm.total.toString().concat(' contato(s)'))" sclass="small text-muted"/>
+                    <button label="Remover marcados" disabled="@load(not vm.existeSelecionado)" onClick="@command('remover')"
+                            sclass="btn btn-outline-danger btn-sm"/>
+                </n:div>
+
+                <window title="@load(vm.novo ? 'Adicionar contato' : 'Contato')" visible="@load(vm.abertoContato)" mode="modal"
+                        position="center" closable="true" width="520px" onClose="@command('fecharContato', evento=event)">
+                    <n:div class="p-3">
+                        <n:label class="rotulo-campo">CPF</n:label>
+                        <textbox value="@bind(vm.cpf)" readonly="@load(not vm.novo)" maxlength="14" placeholder="000.000.000-00"
+                                 sclass="form-control mb-2"/>
+                        <n:label class="rotulo-campo">Nome</n:label>
+                        <textbox value="@bind(vm.nome)" maxlength="200" sclass="form-control mb-2"/>
+                        <n:label class="rotulo-campo">Celular</n:label>
+                        <textbox value="@bind(vm.telefone)" placeholder="(44) 99999-1234" sclass="form-control mb-2"/>
+
+                        <div visible="@load(vm.novo)">
+                            <n:label class="rotulo-campo">E-mail</n:label>
+                            <textbox value="@bind(vm.emailNovo)" sclass="form-control mb-2"/>
+                            <n:label class="rotulo-campo">Segmento</n:label>
+                            <selectbox model="@load(vm.segmentos)" selectedItem="@bind(vm.segmentoNovo)" sclass="selecao w-100">
+                                <template name="model" var="s">${s.nome}</template>
+                            </selectbox>
+                        </div>
+
+                        <div visible="@load(not vm.novo)">
+                            <n:label class="rotulo-campo">E-mails</n:label>
+                            <div children="@load(vm.emails)">
+                                <template name="children" var="e">
+                                    <n:div class="linha-item">
+                                        <label value="@load(e.email)" sclass="@load(e.ativo ? '' : 'text-decoration-line-through text-muted')"/>
+                                        <n:span>
+                                            <button label="@load(e.ativo ? 'Desativar' : 'Ativar')" onClick="@command('alternarEmail', e=e.email)"
+                                                    sclass="btn btn-sm btn-link"/>
+                                            <button label="Remover" onClick="@command('removerEmail', e=e.email)" sclass="btn btn-sm btn-link text-danger"/>
+                                        </n:span>
+                                    </n:div>
+                                </template>
+                            </div>
+                            <n:div class="d-flex gap-2 mb-3">
+                                <textbox value="@bind(vm.emailNovo)" placeholder="novo e-mail" sclass="form-control form-control-sm"
+                                         onOK="@command('adicionarEmail')"/>
+                                <button label="Adicionar" onClick="@command('adicionarEmail')" sclass="botao-cinza"/>
+                            </n:div>
+
+                            <n:label class="rotulo-campo">Segmentos</n:label>
+                            <n:div class="mb-2">
+                                <div children="@load(vm.contato.segmentos)" style="display:inline">
+                                    <template name="children" var="s">
+                                        <span sclass="chip">
+                                            <label value="@load(s.nome)"/>
+                                            <button label="×" onClick="@command('removerSegmento', s=s)" sclass="btn btn-sm btn-link p-0 ms-1"/>
+                                        </span>
+                                    </template>
+                                </div>
+                            </n:div>
+                            <n:div class="d-flex gap-2 mb-3">
+                                <selectbox model="@load(vm.segmentosDisponiveis)" selectedItem="@bind(vm.segmentoNovo)" sclass="selecao flex-grow-1">
+                                    <template name="model" var="s">${s.nome}</template>
+                                </selectbox>
+                                <button label="Adicionar" onClick="@command('adicionarSegmento')" sclass="botao-cinza"/>
+                            </n:div>
+                        </div>
+
+                        <n:div class="d-flex justify-content-between align-items-center mt-2">
+                            <button label="@load(vm.contato.descadastrado ? 'Reativar envios' : 'Descadastrar')" visible="@load(not vm.novo)"
+                                    onClick="@command('alternarDescadastro', c=vm.contato)" sclass="btn btn-sm btn-link text-danger p-0"/>
+                            <n:span/>
+                            <button label="Salvar" onClick="@command('salvarContato')" sclass="botao-verde"/>
+                        </n:div>
+                    </n:div>
+                </window>
+
+                <window title="Importar contatos" visible="@load(vm.importando)" mode="modal" position="center" closable="true"
+                        width="500px" onClose="@command('fecharImportacao', evento=event)">
+                    <n:div class="p-3 text-center">
+                        <button image="/img/upload.svg" upload="true,accept=.csv|.xlsx|.xls|.txt,maxsize=10240"
+                                onUpload="@command('receberArquivo', evento=event)" sclass="area-upload"/>
+                        <n:div class="my-2">
+                            <button label="Escolher arquivo" upload="true,accept=.csv|.xlsx|.xls|.txt,maxsize=10240"
+                                    onUpload="@command('receberArquivo', evento=event)" sclass="btn btn-link"/>
+                        </n:div>
+                        <label value="@load('Arquivo: '.concat(vm.nomeArquivo))" visible="@load(not empty vm.nomeArquivo)"
+                               sclass="bloco fw-semibold text-success mb-2"/>
+                        <n:p class="small text-muted text-start">CSV ou Excel com cabeçalho na primeira linha, por exemplo
+                            <n:code>cpf;nome;telefone;email;segmento</n:code>. Colunas como celular, diretoria, departamento,
+                            setor e cargo também são reconhecidas. Cada linha precisa de CPF válido e de e-mail ou celular (um dos dois basta).
+                            As linhas recusadas podem ser baixadas numa planilha com o motivo do erro.</n:p>
+                        <n:div class="d-grid gap-2">
+                            <button label="Adicionar" tooltiptext="Atualiza quem já existe e mantém os demais"
+                                    onClick="@command('importar', substituir=false)" sclass="botao-verde"/>
+                        </n:div>
+                    </n:div>
+                </window>
+
+                <window title="Segmentos" visible="@load(vm.gerindoSegmentos)" mode="modal" position="center" closable="true"
+                        width="640px" onClose="@command('fecharSegmentos', evento=event)">
+                    <n:div class="p-3">
+                        <n:div class="d-flex gap-2 mb-3">
+                            <textbox value="@bind(vm.nomeSegmento)" placeholder="Nome do segmento" sclass="form-control"
+                                     onOK="@command('salvarSegmento')"/>
+                            <button label="@load(empty vm.segmentoEditado ? 'Criar' : 'Salvar')" onClick="@command('salvarSegmento')"
+                                    sclass="botao-verde"/>
+                        </n:div>
+                        <n:div class="small text-muted mb-2">Para pôr contatos num segmento, marque-os na lista e use "Incluir marcados".</n:div>
+                        <listbox model="@load(vm.segmentos)" sclass="tabela" height="320px" emptyMessage="Nenhum segmento.">
+                            <listhead>
+                                <listheader label="Segmento"/>
+                                <listheader label="Contatos" width="90px"/>
+                                <listheader width="290px"/>
+                            </listhead>
+                            <template name="model" var="s">
+                                <listitem>
+                                    <listcell label="@load(s.nome)"/>
+                                    <listcell label="@load(vm.quantidade(s))"/>
+                                    <listcell>
+                                        <button label="Incluir marcados" onClick="@command('incluirMarcados', s=s)" sclass="btn btn-sm btn-link"/>
+                                        <button label="Renomear" onClick="@command('editarSegmento', s=s)" sclass="btn btn-sm btn-link"/>
+                                        <button label="Excluir" onClick="@command('excluirSegmento', s=s)" sclass="btn btn-sm btn-link text-danger"/>
+                                    </listcell>
+                                </listitem>
+                            </template>
+                        </listbox>
+                    </n:div>
+                </window>
+            </div>
+        </div>
+    </div>
+</zk>

@@ -1,0 +1,145 @@
+<?page title="Segmentos - HUM Comunicação" contentType="text/html;charset=UTF-8"?>
+<?link rel="stylesheet" type="text/css" href="/webjars/bootstrap/5.3.8/css/bootstrap.min.css"?>
+<?link rel="stylesheet" type="text/css" href="/css/custom.css"?>
+<zk xmlns:n="native">
+    <div sclass="pagina">
+        <include src="/zul/sidebar.zul"/>
+        <div sclass="conteudo">
+            <include src="/zul/cabecalho.zul"/>
+
+            <div sclass="corpo" viewModel="@id('vm') @init('com.empresa.humcomunicacao.viewmodel.SegmentosVM')">
+                <n:div class="barra-titulo">
+                    <n:h1>Segmentos</n:h1>
+                    <button label="Novo segmento" iconSclass="z-icon-plus" onClick="@command('novoSegmento')" sclass="botao-verde"/>
+                </n:div>
+
+                <n:div class="row g-3">
+                    <n:div class="col-lg-4">
+                        <n:div class="painel">
+                            <n:div class="painel-titulo">Todos os segmentos</n:div>
+                            <label value="Nenhum segmento ainda." visible="@load(empty vm.segmentos)" sclass="small text-muted"/>
+                            <div children="@load(vm.segmentos)">
+                                <template name="children" var="s">
+                                    <div sclass="@load(vm.aberto(s) ? 'item-segmento ativo' : 'item-segmento')"
+                                         onClick="@command('selecionar', s=s)">
+                                        <label value="@load(s.nome)" sclass="fw-semibold"/>
+                                        <label value="@load(vm.quantidade(s))" sclass="contador"/>
+                                    </div>
+                                </template>
+                            </div>
+                        </n:div>
+                    </n:div>
+
+                    <n:div class="col-lg-8">
+                        <n:div class="painel">
+                            <label value="Crie um segmento para começar." visible="@load(empty vm.segmento)" sclass="text-muted"/>
+
+                            <div visible="@load(not empty vm.segmento)">
+                                <n:div class="d-flex justify-content-between align-items-start gap-2 flex-wrap">
+                                    <n:div>
+                                        <label value="@load(vm.segmento.nome)" sclass="painel-titulo bloco mb-1"/>
+                                        <label value="@load(vm.total.toString().concat(' contato(s)'))" sclass="small text-muted"/>
+                                    </n:div>
+                                    <n:div class="d-flex gap-2 flex-wrap">
+                                        <button label="Exportar CSV" iconSclass="z-icon-download" onClick="@command('exportar')"
+                                                disabled="@load(vm.total eq 0)" sclass="botao-cinza"/>
+                                        <button label="Editar" iconSclass="z-icon-pencil" onClick="@command('editarSegmento')" sclass="botao-cinza"/>
+                                        <button label="Excluir" onClick="@command('excluirSegmento')" sclass="btn btn-outline-danger btn-sm"/>
+                                    </n:div>
+                                </n:div>
+
+                                <n:label class="rotulo-campo">Critérios de inclusão</n:label>
+                                <label value="@load(empty vm.segmento.criterios ? 'Nenhum critério descrito. Use Editar para explicar quem deve estar neste segmento.' : vm.segmento.criterios)"
+                                       sclass="@load(empty vm.segmento.criterios ? 'criterios text-muted' : 'criterios')" multiline="true"/>
+
+                                <n:label class="rotulo-campo">Adicionar pessoa</n:label>
+                                <n:div class="pesquisa d-flex">
+                                    <n:i class="z-icon-search"/>
+                                    <textbox value="@load(vm.textoPessoa)" placeholder="Busque um contato por nome, CPF, telefone ou e-mail"
+                                             instant="true" onChanging="@command('buscarPessoa', valor=event.value)" sclass="flex-grow-1"/>
+                                </n:div>
+                                <div children="@load(vm.sugestoes)" sclass="mt-1">
+                                    <template name="children" var="c">
+                                        <n:div class="linha-item">
+                                            <label value="@load(vm.contatoResumo(c))" sclass="flex-grow-1 text-truncate"/>
+                                            <button label="Adicionar" iconSclass="z-icon-plus" onClick="@command('adicionarPessoa', c=c)"
+                                                    sclass="btn btn-sm btn-link"/>
+                                        </n:div>
+                                    </template>
+                                </div>
+                                <label value="Nenhum contato fora do segmento encontrado. Cadastre a pessoa em Gestão de Contatos."
+                                       visible="@load(not empty vm.textoPessoa and vm.textoPessoa.length() ge 2 and empty vm.sugestoes)"
+                                       sclass="small text-muted bloco mt-1"/>
+
+                                <n:div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                                    <n:label class="rotulo-campo">Membros</n:label>
+                                    <n:div class="pesquisa">
+                                        <n:i class="z-icon-search"/>
+                                        <textbox placeholder="Filtrar membros" instant="true"
+                                                 onChanging="@command('pesquisarMembros', valor=event.value)"/>
+                                    </n:div>
+                                </n:div>
+                                <listbox model="@load(vm.membros)" sclass="tabela mt-2" emptyMessage="Ninguém neste segmento ainda.">
+                                    <listhead>
+                                        <listheader label="Nome" hflex="3"/>
+                                        <listheader label="CPF" width="150px"/>
+                                        <listheader label="Situação" width="140px"/>
+                                        <listheader width="90px"/>
+                                    </listhead>
+                                    <template name="model" var="c">
+                                        <listitem>
+                                            <listcell label="@load(vm.contatoResumo(c))"/>
+                                            <listcell label="@load(vm.cpfFormatado(c))"/>
+                                            <listcell>
+                                                <label value="@load(c.descadastrado ? 'Descadastrado' : 'Recebendo')"
+                                                       sclass="@load(c.descadastrado ? 'situacao descadastrado' : 'situacao recebendo')"/>
+                                            </listcell>
+                                            <listcell>
+                                                <button label="Remover" onClick="@command('removerMembro', c=c)"
+                                                        sclass="btn btn-sm btn-link text-danger"/>
+                                            </listcell>
+                                        </listitem>
+                                    </template>
+                                </listbox>
+                                <paging pageSize="@load(vm.tamanhoPagina)" totalSize="@load(vm.total)" activePage="@load(vm.pagina)"
+                                        visible="@load(vm.total gt vm.tamanhoPagina)"
+                                        onPaging="@command('irParaPagina', pagina=event.activePage)" sclass="mt-2"/>
+
+                                <n:label class="rotulo-campo">Campanhas que usaram este segmento</n:label>
+                                <label value="Nenhuma campanha usou este segmento ainda." visible="@load(empty vm.campanhas)"
+                                       sclass="small text-muted"/>
+                                <div children="@load(vm.campanhas)">
+                                    <template name="children" var="c">
+                                        <n:div class="linha-item">
+                                            <label value="@load(c.titulo)" sclass="clicavel fw-semibold flex-grow-1 text-truncate"
+                                                   onClick="@command('abrirCampanha', c=c)"/>
+                                            <label value="@load(c.status.descricao)" sclass="small"/>
+                                            <label value="@load(vm.dataCampanha(c))" sclass="small text-muted"/>
+                                        </n:div>
+                                    </template>
+                                </div>
+                            </div>
+                        </n:div>
+                    </n:div>
+                </n:div>
+
+                <window title="@load(empty vm.segmentoEditado ? 'Novo segmento' : 'Editar segmento')" visible="@load(vm.editando)"
+                        mode="modal" position="center" closable="true" width="520px" onClose="@command('fecharEdicao')">
+                    <n:div class="p-3">
+                        <n:label class="rotulo-campo mt-0">Nome</n:label>
+                        <textbox value="@bind(vm.nome)" maxlength="100" placeholder="Ex.: Enfermagem do Centro Cirúrgico"
+                                 sclass="form-control"/>
+                        <n:label class="rotulo-campo">Critérios de inclusão</n:label>
+                        <textbox value="@bind(vm.criterios)" maxlength="500" rows="4" multiline="true"
+                                 placeholder="Quem deve estar neste segmento? Ex.: enfermeiros lotados no Centro Cirúrgico, todos os turnos."
+                                 sclass="form-control"/>
+                        <n:div class="small text-muted mt-1">Depois de salvar, o segmento já aparece no público ao criar uma campanha.</n:div>
+                        <n:div class="d-flex justify-content-end mt-3">
+                            <button label="Salvar" onClick="@command('salvarSegmento')" sclass="botao-verde"/>
+                        </n:div>
+                    </n:div>
+                </window>
+            </div>
+        </div>
+    </div>
+</zk>

@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <title>Editor de e-mail - HUM Comunicação</title>
+    <link rel="stylesheet" href="/webjars/grapesjs/0.21.8/dist/css/grapes.min.css">
+    <link rel="stylesheet" href="email.css">
+</head>
+<body>
+    <header class="barra">
+        <img src="/img/logo-hum.png" alt="" class="logo">
+        <strong>Editor de e-mail</strong>
+        <span class="acoes">
+            <button type="button" id="cancelar" class="botao secundario">Cancelar</button>
+            <button type="button" id="concluir" class="botao principal">Concluir</button>
+        </span>
+    </header>
+    <div id="aviso" role="alert" hidden></div>
+    <div id="editor"></div>
+
+    <script src="/webjars/grapesjs/0.21.8/dist/grapes.min.js"></script>
+    <script src="/webjars/grapesjs-preset-newsletter/1.0.2/dist/index.js"></script>
+    <!-- A tradução vem como módulo CommonJS. Precisa vir depois dos dois de cima, que mudariam de lugar com "exports" definido. -->
+    <script>var exports = {};</script>
+    <script src="/webjars/grapesjs/0.21.8/locale/pt.js"></script>
+    <script src="email.js"></script>
+</body>
+</html>

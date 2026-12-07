@@ -1,0 +1,25 @@
+name: CI
+
+on:
+  push:
+    branches: [develop, main]
+  pull_request:
+    branches: [develop, main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '11'
+          cache: maven
+      - name: Compilar e testar (unidade, H2 e telas no Tomcat embutido)
+        run: mvn -B verify
+      - name: Procurar segredos no código
+        run: |
+          if git grep -n -E 'xkeysib-[A-Za-z0-9-]{20,}|xsmtpsib-[A-Za-z0-9-]{20,}' -- . ':!scripts/'; then
+            echo "Chave do Brevo encontrada no código. Use o .env (HUM_BREVO_API_KEY)."; exit 1
+          fi

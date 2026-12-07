@@ -1,0 +1,143 @@
+<?page title="Relatórios Detalhados - HUM Comunicação" contentType="text/html;charset=UTF-8"?>
+<?link rel="stylesheet" type="text/css" href="/webjars/bootstrap/5.3.8/css/bootstrap.min.css"?>
+<?link rel="stylesheet" type="text/css" href="/css/custom.css"?>
+<zk xmlns:n="native">
+    <div sclass="pagina">
+        <include src="/zul/sidebar.zul"/>
+        <div sclass="conteudo">
+            <include src="/zul/cabecalho.zul"/>
+
+            <div sclass="corpo" viewModel="@id('vm') @init('com.empresa.humcomunicacao.viewmodel.RelatoriosVM')">
+                <timer delay="@load(vm.intervalo)" repeats="true" onTimer="@command('atualizar')"/>
+
+                <n:div class="barra-titulo">
+                    <n:h1>Relatórios Detalhados</n:h1>
+                    <n:div class="d-flex gap-3 align-items-center flex-wrap">
+                        <n:div class="segmentado">
+                            <button label="Último mês" onClick="@command('periodo', p='mes')" sclass="@load(vm.classePeriodo('mes'))"/>
+                            <button label="Último semestre" onClick="@command('periodo', p='semestre')" sclass="@load(vm.classePeriodo('semestre'))"/>
+                            <button label="Último ano" onClick="@command('periodo', p='ano')" sclass="@load(vm.classePeriodo('ano'))"/>
+                        </n:div>
+                        <button label="Exportar ▾" popup="menuExportar, position=after_end" sclass="botao-verde"/>
+                        <menupopup id="menuExportar">
+                            <menuitem label="PDF" iconSclass="z-icon-file-pdf-o" onClick="@command('exportarPdf')"/>
+                            <menuitem label="Excel" iconSclass="z-icon-file-excel-o" onClick="@command('exportarExcel')"/>
+                        </menupopup>
+                    </n:div>
+                </n:div>
+
+                <label value="@load(vm.erro)" visible="@load(not empty vm.erro)" sclass="bloco alert alert-danger"/>
+
+                <n:div class="d-flex gap-2 align-items-center flex-wrap mb-3">
+                    <selectbox model="@load(vm.opcoes)" selectedItem="@bind(vm.opcao)" onSelect="@command('escolherCampanha')"
+                               sclass="selecao largo">
+                        <template name="model" var="o">${o.rotulo}</template>
+                    </selectbox>
+                    <button label="Buscar métricas e entregas" tooltiptext="Busca no Brevo aberturas, cliques, entregas e e-mails que não chegaram (bounces)" iconSclass="z-icon-refresh" onClick="@command('buscarMetricas')"
+                            sclass="btn btn-sm btn-link"/>
+                    <button label="Clonar campanha" visible="@load(vm.campanhaEscolhida)" iconSclass="z-icon-copy"
+                            onClick="@command('clonar')" sclass="btn btn-sm btn-link"/>
+                </n:div>
+
+                <div visible="@load(vm.campanhaEscolhida)" sclass="mb-3">
+                    <label value="@load(vm.detalheCampanha)" sclass="small text-muted"/>
+                    <label value="@load(vm.campanha.erro)" visible="@load(not empty vm.campanha.erro)"
+                           sclass="bloco alert alert-warning py-2 small mt-2"/>
+                    <label value="Enviando… esta página se atualiza sozinha." visible="@load(vm.campanha.emAndamento)"
+                           sclass="bloco alert alert-info py-2 small mt-2"/>
+                </div>
+
+                <div sclass="row g-3 mb-4" children="@load(vm.kpis)">
+                    <template name="children" var="k">
+                        <div sclass="col-md-6 col-xl-3">
+                            <div sclass="kpi">
+                                <label value="@load(k.rotulo)" sclass="rotulo"/>
+                                <label value="@load(k.valor)" sclass="valor"/>
+                                <label value="@load(k.variacao)" sclass="variacao"/>
+                            </div>
+                        </div>
+                    </template>
+                </div>
+
+                <n:div class="row g-3">
+                    <n:div class="col-xl-7">
+                        <n:div class="cartao-claro">
+                            <n:div class="fw-semibold">Mapa de calor — atenção por conteúdo</n:div>
+                            <n:div class="small text-muted mb-2">Cliques em cada link, por dia da semana</n:div>
+                            <n:div class="mapa-calor">
+                                <n:div class="linha">
+                                    <n:span class="nome"/>
+                                    <div children="@load(vm.resumo.dias)" sclass="celulas">
+                                        <template name="children" var="d"><label value="@load(d)" sclass="dia"/></template>
+                                    </div>
+                                </n:div>
+                                <div children="@load(vm.resumo.mapaCalor)">
+                                    <template name="children" var="l">
+                                        <n:div class="linha">
+                                            <label value="@load(l.rotulo)" tooltiptext="@load(l.link)" sclass="nome"/>
+                                            <div children="@load(l.niveis)" sclass="celulas">
+                                                <template name="children" var="n">
+                                                    <div sclass="@load('celula nivel-'.concat(n))"
+                                                         tooltiptext="@load(l.dicas[forEachStatus.index])"/>
+                                                </template>
+                                            </div>
+                                        </n:div>
+                                    </template>
+                                </div>
+                                <label value="Nenhum clique registrado." visible="@load(empty vm.resumo.mapaCalor)"
+                                       sclass="bloco small text-muted text-center py-3"/>
+                            </n:div>
+                        </n:div>
+                    </n:div>
+                    <n:div class="col-xl-5">
+                        <n:div class="cartao-claro">
+                            <n:div class="fw-semibold">Horário de pico de acesso</n:div>
+                            <n:div class="small text-muted mb-2">Aberturas e cliques por faixa de 3 horas</n:div>
+                            <n:div class="grafico">
+                                <n:div class="area">
+                                    <n:div class="eixo-y">
+                                        <label value="@load(vm.resumo.eixoFaixas)"/>
+                                        <label value="@load(vm.resumo.eixoMeioFaixas)"/>
+                                        <n:span>0</n:span>
+                                    </n:div>
+                                    <div sclass="colunas" children="@load(vm.resumo.faixasTresHoras)">
+                                        <template name="children" var="f">
+                                            <div sclass="coluna" tooltiptext="@load(f.rotulo.concat(': ').concat(f.valor).concat(' acesso(s)'))">
+                                                <n:div class="barras"><div sclass="barra cliques" style="@load(f.estilo)"/></n:div>
+                                                <label value="@load(f.rotulo)" sclass="nome"/>
+                                            </div>
+                                        </template>
+                                    </div>
+                                </n:div>
+                            </n:div>
+                            <label value="@load('Pico: '.concat(vm.resumo.horaPicoFormatada))" sclass="bloco small mt-2"/>
+                        </n:div>
+                    </n:div>
+                </n:div>
+
+                <div visible="@load(vm.campanhaEscolhida)" sclass="mt-4">
+                    <n:div class="painel-titulo">Mensagens da campanha</n:div>
+                    <label value="@load(vm.resumoEnvios)" visible="@load(not empty vm.resumoEnvios)" sclass="bloco small text-danger mb-2"/>
+                    <listbox model="@load(vm.envios)" mold="paging" pageSize="10" sclass="tabela" emptyMessage="Nenhuma mensagem gerada ainda.">
+                        <listhead>
+                            <listheader label="Destinatário" hflex="2"/>
+                            <listheader label="Canal" width="130px"/>
+                            <listheader label="Destino" hflex="2"/>
+                            <listheader label="Situação" width="120px"/>
+                            <listheader label="Observação" hflex="3"/>
+                        </listhead>
+                        <template name="model" var="e">
+                            <listitem>
+                                <listcell label="@load(e.nomeDestinatario)"/>
+                                <listcell label="@load(e.canal.descricao)"/>
+                                <listcell label="@load(empty e.destino ? '-' : e.destino)"/>
+                                <listcell><label value="@load(e.situacao)" sclass="@load(vm.classeEnvio(e))"/></listcell>
+                                <listcell label="@load(empty e.erro ? '' : e.erro)" tooltiptext="@load(e.erro)"/>
+                            </listitem>
+                        </template>
+                    </listbox>
+                </div>
+            </div>
+        </div>
+    </div>
+</zk>

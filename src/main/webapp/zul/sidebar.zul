@@ -1,0 +1,17 @@
+<zk xmlns:n="native">
+    <div sclass="sidebar">
+        <image src="/img/logo-hum.png" sclass="logo-sidebar"/>
+        <a iconSclass="z-icon-home" href="/index.zul"
+           sclass="${desktop.requestPath eq '/index.zul' ? 'sidebar-link ativo' : 'sidebar-link'}">Início</a>
+        <a iconSclass="z-icon-users" href="/zul/contatos.zul"
+           sclass="${desktop.requestPath eq '/zul/contatos.zul' ? 'sidebar-link ativo' : 'sidebar-link'}">Gestão de Contatos</a>
+        <a iconSclass="z-icon-tags" href="/zul/segmentos.zul"
+           sclass="${desktop.requestPath eq '/zul/segmentos.zul' ? 'sidebar-link ativo' : 'sidebar-link'}">Segmentos</a>
+        <a iconSclass="z-icon-send-o" href="/zul/campanha.zul"
+           sclass="${desktop.requestPath eq '/zul/campanha.zul' ? 'sidebar-link ativo' : 'sidebar-link'}">Novo Envio</a>
+        <a iconSclass="z-icon-list" href="/zul/campanhas.zul"
+           sclass="${desktop.requestPath eq '/zul/campanhas.zul' ? 'sidebar-link ativo' : 'sidebar-link'}">Campanhas</a>
+        <a iconSclass="z-icon-bar-chart" href="/zul/relatorios.zul"
+           sclass="${desktop.requestPath eq '/zul/relatorios.zul' ? 'sidebar-link ativo' : 'sidebar-link'}">Relatórios Detalhados</a>
+    </div>
+</zk>

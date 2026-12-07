@@ -1,0 +1,85 @@
+:root {
+    --gjs-primary-color: #29453d;
+    --gjs-secondary-color: #f2f7f4;
+    --gjs-tertiary-color: #33a26b;
+    --gjs-quaternary-color: #a4e38c;
+    --gjs-left-width: 280px;
+}
+
+html, body { height: 100%; margin: 0; }
+
+body {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    font-family: "Segoe UI", Roboto, Arial, sans-serif;
+    color: #1f2d27;
+}
+
+.barra {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 52px;
+    padding: 0 16px;
+    background: #fff;
+    border-bottom: 1px solid #d8efe8;
+}
+.barra .logo { width: 34px; height: 34px; }
+.barra .acoes { margin-left: auto; display: flex; gap: 8px; }
+
+.botao {
+    border: none;
+    border-radius: 999px;
+    padding: 8px 20px;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+.botao.principal { background: #33a26b; color: #fff; }
+.botao.principal:hover { background: #3b967c; }
+.botao.secundario { background: #eef2f0; color: #1f2d27; }
+.botao.secundario:hover { background: #dfe7e3; }
+.botao:disabled { opacity: .6; cursor: default; }
+
+#aviso {
+    position: fixed;
+    top: 60px;
+    left: 50%;
+    z-index: 100;
+    transform: translateX(-50%);
+    max-width: min(640px, 90vw);
+    padding: 10px 16px;
+    border-radius: 10px;
+    background: #fde2e1;
+    color: #a12c27;
+    font-size: 14px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, .18);
+}
+
+#editor { flex: 1; min-height: 0; }
+
+.gjs-clm-tags { display: none; }
+
+.gjs-block { width: 44%; min-height: 72px; padding: 10px 4px; margin: 6px 2%; }
+.gjs-block__media { margin-bottom: 4px; }
+.gjs-block__media svg { width: 36px; height: 36px; }
+.gjs-block-label { font-size: 12px; }
+.gjs-title { font-weight: 600; }
+
+.gjs-sm-radio-item-label svg, .gjs-radio-item-label svg { display: block; width: 16px; height: 16px; margin: 0 auto; }
+
+/* Botão de sair da pré-visualização: sem isto ele ficaria invisível, e os painéis não voltariam. */
+.gjs-off-prv.fa {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    padding: 6px 14px;
+    border-radius: 999px;
+    background-color: #33a26b;
+    color: #fff;
+    font: 600 13px "Segoe UI", Roboto, Arial, sans-serif;
+    line-height: 1.4;
+}
+.gjs-off-prv.fa::before { content: "Voltar a editar"; }

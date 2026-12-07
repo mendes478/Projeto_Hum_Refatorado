@@ -1,0 +1,57 @@
+<?page title="Campanhas - HUM Comunicação" contentType="text/html;charset=UTF-8"?>
+<?link rel="stylesheet" type="text/css" href="/webjars/bootstrap/5.3.8/css/bootstrap.min.css"?>
+<?link rel="stylesheet" type="text/css" href="/css/custom.css"?>
+<zk xmlns:n="native">
+    <div sclass="pagina">
+        <include src="/zul/sidebar.zul"/>
+        <div sclass="conteudo">
+            <include src="/zul/cabecalho.zul"/>
+
+            <div sclass="corpo" viewModel="@id('vm') @init('com.empresa.humcomunicacao.viewmodel.CampanhasVM')">
+                <timer delay="15000" repeats="true" onTimer="@command('atualizar')"/>
+
+                <n:div class="barra-titulo">
+                    <n:h1>Campanhas</n:h1>
+                    <n:div class="d-flex gap-2 flex-wrap">
+                        <selectbox model="@load(vm.situacoes)" selectedItem="@bind(vm.situacao)" onSelect="@command('atualizar')" sclass="selecao">
+                            <template name="model" var="s">${s}</template>
+                        </selectbox>
+                        <n:div class="pesquisa">
+                            <n:i class="z-icon-search"/>
+                            <textbox placeholder="Pesquisar" instant="true" onChanging="@command('pesquisar', valor=event.value)"/>
+                        </n:div>
+                        <button label="Nova campanha" iconSclass="z-icon-plus" onClick="@command('nova')" sclass="botao-verde"/>
+                    </n:div>
+                </n:div>
+
+                <listbox model="@load(vm.campanhas)" sclass="tabela" mold="paging" pageSize="12"
+                         emptyMessage="Nenhuma campanha ainda. Clique em &quot;Nova campanha&quot; para começar.">
+                    <listhead>
+                        <listheader label="Campanha" hflex="3"/>
+                        <listheader label="Situação" width="160px"/>
+                        <listheader label="Canais" width="140px"/>
+                        <listheader label="Público" hflex="2"/>
+                        <listheader label="Data" width="180px"/>
+                        <listheader width="220px"/>
+                    </listhead>
+                    <template name="model" var="c">
+                        <listitem>
+                            <listcell><label value="@load(c.titulo)" sclass="clicavel fw-semibold" onClick="@command('abrir', c=c)"/></listcell>
+                            <listcell><label value="@load(c.status.descricao)" sclass="@load(vm.classe(c))"/></listcell>
+                            <listcell label="@load(c.descricaoCanais)"/>
+                            <listcell label="@load(c.descricaoPublico)"/>
+                            <listcell label="@load(vm.data(c))"/>
+                            <listcell>
+                                <button label="@load(c.status.editavel ? 'Editar' : 'Relatório')" onClick="@command('abrir', c=c)"
+                                        sclass="btn btn-sm btn-link"/>
+                                <button label="Clonar" onClick="@command('clonar', c=c)" sclass="btn btn-sm btn-link"/>
+                                <button label="Excluir" visible="@load(c.status.editavel)" onClick="@command('excluir', c=c)"
+                                        sclass="btn btn-sm btn-link text-danger"/>
+                            </listcell>
+                        </listitem>
+                    </template>
+                </listbox>
+            </div>
+        </div>
+    </div>
+</zk>
