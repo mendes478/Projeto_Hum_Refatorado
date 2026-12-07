@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -14,12 +15,22 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 
-public class Brevo implements CanalEnvio {
+public class Brevo implements CanalEnvio, FonteEventos {
 
     private static final String API = "https://api.brevo.com/v3";
     static final int LOTE = 50;
     static final long TAMANHO_LOTE = 5_000_000;
     private static final int LIMITE_EVENTOS = 2500;
+
+    private static final Map<TipoEvento, String> NOMES_NA_API = new EnumMap<>(Map.of(
+            TipoEvento.ENTREGUE, "delivered",
+            TipoEvento.ABERTURA, "opened",
+            TipoEvento.CLIQUE, "clicks",
+            TipoEvento.REJEITADO, "hardBounces",
+            TipoEvento.FALHA_TEMPORARIA, "softBounces",
+            TipoEvento.ENDERECO_INVALIDO, "invalid",
+            TipoEvento.BLOQUEADO, "blocked",
+            TipoEvento.ERRO, "error"));
 
     private final Http http;
     private final String chave;
@@ -151,34 +162,12 @@ public class Brevo implements CanalEnvio {
         return conta.path("email").asText("conta conectada");
     }
 
-    public static class Evento {
-        public final String email;
-        public final OffsetDateTime data;
-        public final String messageId;
-        public final String tag;
-        public final String link;
-        public final String motivo;
-
-        public Evento(String email, OffsetDateTime data, String messageId, String tag, String link) {
-            this(email, data, messageId, tag, link, null);
-        }
-
-        public Evento(String email, OffsetDateTime data, String messageId, String tag, String link, String motivo) {
-            this.email = email;
-            this.data = data;
-            this.messageId = messageId;
-            this.tag = tag;
-            this.link = link;
-            this.motivo = motivo;
-        }
-    }
-
-    public List<Evento> eventos(String tipo, LocalDate inicio, LocalDate fim) throws IOException {
+    public List<Evento> eventos(TipoEvento tipo, LocalDate inicio, LocalDate fim) throws IOException {
         List<Evento> eventos = new ArrayList<>();
         LocalDate de = inicio.isBefore(fim.minusDays(89)) ? fim.minusDays(89) : inicio;
         for (int offset = 0; ; offset += LIMITE_EVENTOS) {
             String url = API + "/smtp/statistics/events?limit=" + LIMITE_EVENTOS + "&offset=" + offset
-                    + "&startDate=" + de + "&endDate=" + fim + "&event=" + tipo + "&sort=asc";
+                    + "&startDate=" + de + "&endDate=" + fim + "&event=" + NOMES_NA_API.get(tipo) + "&sort=asc";
             Resposta resposta = http.enviar("GET", url, cabecalhos(), null);
             if (!resposta.isSucesso()) {
                 throw new IOException("Brevo respondeu " + resposta.getStatus() + ": " + resumir(resposta.getCorpo()));

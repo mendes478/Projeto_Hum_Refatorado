@@ -123,18 +123,18 @@ pelo Brevo e WhatsApp real pela InChats/ZapSac.
 
 | Requisito | Issue / CA | Onde está no código | Verificação |
 | --- | --- | --- | --- |
-| B1, E3, E11 | HUM-15 / CA-01 | `Planilha`, `ContatoService.importar`, modal "Importar Contatos" em `contatos.zul` | OK — CSV/Excel, colunas de diretoria/setor/curso viram segmentos, linhas sem CPF válido ou sem contato válido são recusadas e baixadas numa planilha com o erro, sobrepor ou substituir |
+| B1, E3, E11 | HUM-15 / CA-01 | `importacao/Planilha`, `importacao/ImportacaoContatos`, `ContatoService.importar`, modal "Importar Contatos" em `contatos.zul` | OK — CSV/Excel, colunas de diretoria/setor/curso viram segmentos, linhas sem CPF válido ou sem contato válido são recusadas e baixadas numa planilha com o erro, sobrepor ou substituir |
 | B1 | HUM-14 / CA-02 | `ContatoService.cadastrar`, modal "Adicionar Contato" | OK — exige celular ou e-mail; aparece na listagem |
 | B1 | HUM-13 | `contatos.zul`, `ContatoDAO.buscar` | OK — busca por nome, CPF, telefone ou e-mail; filtros por segmento e situação |
 | B2, E1 | HUM-18 / CA-03 | Público em `campanha.zul`, `ContatoDAO.destinatarios` | OK — lista todos os segmentos e "Todos os contatos"; escolhidos ficam visíveis e removíveis; só o segmento recebe |
 | B2 | HUM-19 / CA-04 | Modal "Segmentos" (criar, "Incluir marcados") | OK |
 | B2 | HUM-20 / CA-05 | Modal "Segmentos" (renomear, excluir); público da campanha guardado no envio | OK — campanhas enviadas mantêm o público e as métricas |
-| B3, E4, E12, C4 | HUM-24, HUM-17, HUM-22, HUM-36 / CA-06 | `CampanhaService.planejar`, `Disparo`, `Brevo`, `InChats` | OK — e-mail e WhatsApp no mesmo disparo, um canal por pessoa (prioridade configurável), link rastreado no WhatsApp |
-| B4 | HUM-28 / CA-07 | `CampanhaService.agendar`, agendador em `Disparo` | OK — verifica a cada minuto e dispara no horário |
-| B5, E5, E7, E8 | HUM-21 / CA-08 | `index.zul` (Início), `relatorios.zul`, `Metricas` | OK — total de acessos, taxas de abertura e cliques, horário de pico; atualiza sozinho |
+| B3, E4, E12, C4 | HUM-24, HUM-17, HUM-22, HUM-36 / CA-06 | `CampanhaService.planejar`, `Disparo`, `mensagem/Montador*`, `Brevo`, `InChats` | OK — e-mail e WhatsApp no mesmo disparo, um canal por pessoa (prioridade configurável), link rastreado no WhatsApp |
+| B4 | HUM-28 / CA-07 | `CampanhaService.agendar`, `Agendador` | OK — verifica a cada minuto e dispara no horário |
+| B5, E5, E7, E8 | HUM-21 / CA-08 | `index.zul` (Início), `relatorios.zul`, `Metricas`, `ResumoMetricas`, `SincronizacaoEventos` | OK — total de acessos, taxas de abertura e cliques, horário de pico; atualiza sozinho |
 | — | HUM-30 / CA-09 | Períodos em Início e Relatórios | OK — último mês/semestre/ano, com comparação ao período anterior; vale também para a campanha escolhida |
 | B6, E2 | HUM-31 | Mapa de calor em `relatorios.zul` (link × dia da semana) | OK |
-| B7, E9 | HUM-25 / CA-10 | `Relatorio` (PDF/Excel), "Exportar" em Relatórios | OK — do período ou da campanha escolhida |
+| B7, E9 | HUM-25 / CA-10 | `relatorio/RelatorioPdf` e `relatorio/RelatorioExcel`, "Exportar" em Relatórios | OK — do período ou da campanha escolhida |
 | — | HUM-29 / CA-11 | `CampanhaService.clonar` | OK — cópia em rascunho, sem datas |
 | B8, E10 | HUM-27 / CA-12 | Coluna "Situação" e "Remover marcados" em contatos | OK — descadastrado não recebe; remoção é definitiva |
 | B8, E13 | HUM-26 / CA-13 | `descadastro.zul`, link no rodapé de cada mensagem | OK — sem login e sem mostrar dados do contato |

@@ -19,7 +19,12 @@ import com.empresa.humcomunicacao.model.Campanha;
 import com.empresa.humcomunicacao.model.Envio;
 import com.empresa.humcomunicacao.service.CampanhaService;
 import com.empresa.humcomunicacao.service.Metricas;
-import com.empresa.humcomunicacao.service.Relatorio;
+import com.empresa.humcomunicacao.service.ResumoMetricas;
+import com.empresa.humcomunicacao.service.SincronizacaoEventos;
+import com.empresa.humcomunicacao.service.relatorio.DadosRelatorio;
+import com.empresa.humcomunicacao.service.relatorio.ExportadorRelatorio;
+import com.empresa.humcomunicacao.service.relatorio.RelatorioExcel;
+import com.empresa.humcomunicacao.service.relatorio.RelatorioPdf;
 import com.empresa.humcomunicacao.util.Sessao;
 import com.empresa.humcomunicacao.util.Util;
 
@@ -63,7 +68,7 @@ public class RelatoriosVM {
     private List<Opcao> opcoes = new ArrayList<>();
     private Opcao opcao;
     private Campanha campanha;
-    private Metricas.Resumo resumo = new Metricas.Resumo();
+    private ResumoMetricas resumo = new ResumoMetricas();
     private List<Kpi> kpis = new ArrayList<>();
     private List<Envio> envios = new ArrayList<>();
     private String erro;
@@ -99,7 +104,7 @@ public class RelatoriosVM {
             }
             opcao = opcoes.stream().filter(o -> Objects.equals(o.getId(), campanha == null ? null : campanha.getId())).findFirst().orElse(opcoes.get(0));
 
-            Metricas.Resumo anterior;
+            ResumoMetricas anterior;
             String referencia;
             if (campanha != null) {
                 resumo = metricas.resumoDaCampanha(campanha.getId());
@@ -127,7 +132,7 @@ public class RelatoriosVM {
         return saiuDoPeriodo;
     }
 
-    private void montarKpis(Metricas.Resumo a, String ref) {
+    private void montarKpis(ResumoMetricas a, String ref) {
         long entregues = resumo.getEntregues() + resumo.getEnviadosWhatsapp();
         kpis = new ArrayList<>();
         kpis.add(new Kpi("Mensagens entregues", String.format(BR, "%,d", entregues),
@@ -181,12 +186,13 @@ public class RelatoriosVM {
     @Command
     @NotifyChange("*")
     public void buscarMetricas() {
-        if (!metricas.isBrevoConfigurado()) {
+        SincronizacaoEventos sincronizacao = new SincronizacaoEventos();
+        if (!sincronizacao.isDisponivel()) {
             Util.atencao("O Brevo não está configurado: não há métricas de e-mail para buscar.");
             return;
         }
         try {
-            int novos = campanha == null ? metricas.sincronizarBrevo() : metricas.sincronizarBrevo(List.of(campanha));
+            int novos = campanha == null ? sincronizacao.sincronizar() : sincronizacao.sincronizar(List.of(campanha));
             carregar(campanha == null ? null : campanha.getId(), true);
             Util.sucesso(novos + " atualização(ões) recebida(s) do Brevo (eventos e e-mails não entregues).");
         } catch (Exception e) {
@@ -196,13 +202,17 @@ public class RelatoriosVM {
 
     @Command
     public void exportarPdf() {
-        Filedownload.save(Relatorio.pdf(campanha, resumo), "application/pdf", Relatorio.nomeArquivo(campanha, "pdf"));
+        exportar(new RelatorioPdf());
     }
 
     @Command
     public void exportarExcel() {
-        Filedownload.save(Relatorio.excel(campanha, resumo), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                Relatorio.nomeArquivo(campanha, "xlsx"));
+        exportar(new RelatorioExcel());
+    }
+
+    private void exportar(ExportadorRelatorio exportador) {
+        DadosRelatorio dados = new DadosRelatorio(campanha, resumo);
+        Filedownload.save(exportador.gerar(dados), exportador.getTipoConteudo(), exportador.nomeArquivo(dados));
     }
 
     @Command
@@ -239,7 +249,7 @@ public class RelatoriosVM {
     public void setOpcao(Opcao opcao) { this.opcao = opcao; }
     public Campanha getCampanha() { return campanha; }
     public boolean isCampanhaEscolhida() { return campanha != null; }
-    public Metricas.Resumo getResumo() { return resumo; }
+    public ResumoMetricas getResumo() { return resumo; }
     public List<Kpi> getKpis() { return kpis; }
     public List<Envio> getEnvios() { return envios; }
 

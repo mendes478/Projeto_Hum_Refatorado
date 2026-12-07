@@ -8,6 +8,8 @@ e exportar relatórios em PDF/Excel, respeitando a LGPD (opt-out em toda mensage
 Disciplina Laboratório de Computação Aplicada — DIN/UEM, 2026, equipe 4.
 Requisitos: [`docs/requisitos.md`](docs/requisitos.md)
 
+Refatoração (Construção de Software, 9793/02): [`docs/trabalho-refatoracao/relatorio.pdf`](docs/trabalho-refatoracao/relatorio.pdf)
+
 ## Rodar em 1 minuto (sem Docker, sem DB2)
 
 Precisa só de **JDK 11+** e **Maven**.
@@ -86,8 +88,11 @@ Tomcat 10.1 · Brevo API · InChats · Apache POI · OpenPDF · JUnit 5.
 src/main/java/com/empresa/humcomunicacao/
   model/        entidades JPA (Contato, Segmento, Conta, Notificacao, Campanha, Envio, EventoEnvio, ImagemEmail)
   dao/          Dao (conexão e transações) + ContatoDAO, CampanhaDAO, ContaDAO, ImagemEmailDAO
-  service/      ContatoService + Planilha, CampanhaService, Disparo (agendador), LayoutEmail, NewsletterWeb, ImagemEmailService, Metricas, Relatorio, ContaService
-  integracao/   CanalEnvio (contrato, simulado e cliente HTTP), Brevo, InChats
+  service/      ContatoService, CampanhaService, ContaService, Agendador, Disparo, EnvioTeste, Metricas, ResumoMetricas, SincronizacaoEventos, LayoutEmail, NewsletterWeb, ImagemEmailService
+    importacao/ leitura de CSV e Excel, validação das linhas e gravação dos contatos
+    mensagem/   montagem da mensagem de cada canal
+    relatorio/  dados do relatório e exportação em PDF e Excel
+  integracao/   CanalEnvio (contrato, simulado e cliente HTTP), FonteEventos (métricas do provedor), Brevo, InChats
   util/         Config, Util (validações e formatos), Sessao, Inicializacao
   web/          filtro de login, link rastreado (/r/<token>), versão web da newsletter (/newsletter/<token>) e imagens (/imagens-email/)
   viewmodel/    uma ViewModel por tela (os modais ficam dentro da tela)

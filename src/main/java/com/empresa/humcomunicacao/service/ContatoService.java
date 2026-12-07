@@ -1,19 +1,16 @@
 package com.empresa.humcomunicacao.service;
 
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.Set;
 
 import com.empresa.humcomunicacao.dao.CampanhaDAO;
 import com.empresa.humcomunicacao.dao.ContatoDAO;
 import com.empresa.humcomunicacao.model.Campanha;
 import com.empresa.humcomunicacao.model.Contato;
 import com.empresa.humcomunicacao.model.Segmento;
+import com.empresa.humcomunicacao.service.importacao.ImportacaoContatos;
+import com.empresa.humcomunicacao.service.importacao.Planilha;
+import com.empresa.humcomunicacao.service.importacao.ResultadoImportacao;
 import com.empresa.humcomunicacao.util.Util;
 
 public class ContatoService {
@@ -171,91 +168,10 @@ public class ContatoService {
         return true;
     }
 
-    public static class Importacao {
-        public int novos;
-        public int atualizados;
-        public int ignorados;
-        public int segmentosCriados;
-        public int descadastradosMantidos;
-        public List<String> avisos = new ArrayList<>();
-        public byte[] recusadas;
-
-        public String getMensagem() {
-            String m = (novos + atualizados) + " contato(s) importado(s): " + novos + " novo(s), " + atualizados + " atualizado(s)";
-            if (ignorados > 0) {
-                m += ", " + ignorados + " linha(s) recusada(s)";
-            }
-            if (segmentosCriados > 0) {
-                m += ", " + segmentosCriados + " segmento(s) criado(s)";
-            }
-            if (descadastradosMantidos > 0) {
-                m += ". " + descadastradosMantidos + " contato(s) descadastrado(s) continuam sem receber mensagens";
-            }
-            return m + ".";
-        }
-    }
-
-    public Importacao importar(byte[] arquivo, String nomeArquivo, boolean substituir) {
-        Planilha planilha = Planilha.ler(arquivo, nomeArquivo);
-        if (substituir && planilha.getLinhas().isEmpty()) {
-            throw new RegraNegocioException("Nenhuma linha do arquivo pode ser importada (todas precisam de CPF válido e de "
-                    + "e-mail ou celular). Os contatos atuais não foram substituídos.");
-        }
-        Importacao r = new Importacao();
-        r.ignorados = planilha.getIgnoradas();
-        r.avisos.addAll(planilha.getAvisos());
-        r.recusadas = planilha.recusadasExcel();
-        ContatoDAO.gravar(em -> {
-            Set<String> descadastrados = new HashSet<>();
-            if (substituir) {
-                descadastrados.addAll(ContatoDAO.cpfsDescadastrados(em));
-                ContatoDAO.removerTodos(em);
-                em.flush();
-                em.clear();
-            }
-            Map<String, Segmento> segmentos = new HashMap<>();
-            for (Segmento s : em.createQuery("from Segmento", Segmento.class).getResultList()) {
-                segmentos.put(s.getNome().trim().toLowerCase(Locale.ROOT), s);
-            }
-            for (Planilha.Linha linha : planilha.getLinhas()) {
-                Contato contato = em.find(Contato.class, linha.chave);
-                boolean novo = contato == null;
-                if (novo) {
-                    contato = new Contato();
-                    contato.setCPF(linha.chave);
-                }
-                contato.setNome(linha.nome);
-                if (linha.telefone != null) {
-                    contato.setTelefone(linha.telefone);
-                }
-                contato.adicionarEmail(linha.email);
-                for (String nome : linha.segmentos) {
-                    Segmento s = segmentos.get(nome.toLowerCase(Locale.ROOT));
-                    if (s == null) {
-                        s = new Segmento(null, nome);
-                        em.persist(s);
-                        segmentos.put(nome.toLowerCase(Locale.ROOT), s);
-                        r.segmentosCriados++;
-                    }
-                    contato.adicionarSegmento(s);
-                }
-                if (descadastrados.contains(linha.chave)) {
-                    contato.descadastrar();
-                }
-                if (contato.isDescadastrado()) {
-                    r.descadastradosMantidos++;
-                }
-                if (novo) {
-                    em.persist(contato);
-                    r.novos++;
-                } else {
-                    r.atualizados++;
-                }
-            }
-            return null;
-        });
-        ContaService.notificar("Atualização dos contatos realizada com sucesso (" + (r.novos + r.atualizados) + " importado(s))");
-        return r;
+    public ResultadoImportacao importar(byte[] arquivo, String nomeArquivo, boolean substituir) {
+        ResultadoImportacao resultado = new ImportacaoContatos(Planilha.ler(arquivo, nomeArquivo), substituir).executar();
+        ContaService.notificar("Atualização dos contatos realizada com sucesso (" + resultado.getImportados() + " importado(s))");
+        return resultado;
     }
 
     public List<Segmento> segmentos() {

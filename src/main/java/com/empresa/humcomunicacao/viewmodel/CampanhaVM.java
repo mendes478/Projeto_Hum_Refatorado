@@ -31,10 +31,13 @@ import com.empresa.humcomunicacao.model.ImagemEmail;
 import com.empresa.humcomunicacao.model.Segmento;
 import com.empresa.humcomunicacao.service.CampanhaService;
 import com.empresa.humcomunicacao.service.ContatoService;
-import com.empresa.humcomunicacao.service.Disparo;
+import com.empresa.humcomunicacao.service.EnvioTeste;
 import com.empresa.humcomunicacao.service.ImagemEmailService;
 import com.empresa.humcomunicacao.service.LayoutEmail;
 import com.empresa.humcomunicacao.service.RegraNegocioException;
+import com.empresa.humcomunicacao.service.mensagem.ConteudoCampanha;
+import com.empresa.humcomunicacao.service.mensagem.LinksPublicos;
+import com.empresa.humcomunicacao.service.mensagem.MontadorWhatsapp;
 import com.empresa.humcomunicacao.util.Config;
 import com.empresa.humcomunicacao.util.Sessao;
 import com.empresa.humcomunicacao.util.Util;
@@ -175,7 +178,7 @@ public class CampanhaVM {
     public void abrirEditorEmail() {
         Map<String, Object> dados = new HashMap<>();
         dados.put("projeto", campanha.getEmailProjeto());
-        dados.put("assunto", Disparo.assunto(campanha));
+        dados.put("assunto", ConteudoCampanha.assunto(campanha));
         dados.put("texto", campanha.getConteudo());
         dados.put("link", Util.linkValido(campanha.getLinkNoticia()) ? campanha.getLinkNoticia().trim() : null);
         dados.put("rodape", LayoutEmail.rodape("#"));
@@ -215,7 +218,7 @@ public class CampanhaVM {
     @Command
     public void enviarTesteEmail() {
         try {
-            CanalEnvio.Resultado r = Disparo.enviarTesteEmail(campanha, emailTeste);
+            CanalEnvio.Resultado r = EnvioTeste.porEmail(campanha, emailTeste);
             if (!r.isSucesso()) {
                 Util.erro("O provedor recusou a mensagem: " + r.getErro());
             } else if (r.isSimulado()) {
@@ -245,7 +248,7 @@ public class CampanhaVM {
             return "";
         }
         return "<iframe sandbox=\"\" tabindex=\"-1\" title=\"Prévia do e-mail\" srcdoc=\""
-                + Util.escaparHtml(LayoutEmail.previa(campanha.getEmailHtml(), Disparo.assunto(campanha))) + "\"></iframe>";
+                + Util.escaparHtml(LayoutEmail.previa(campanha.getEmailHtml(), ConteudoCampanha.assunto(campanha))) + "\"></iframe>";
     }
 
     public String getRotuloMensagem() {
@@ -316,7 +319,7 @@ public class CampanhaVM {
     @Command
     public void enviarTesteWhatsapp() {
         try {
-            CanalEnvio.Resultado r = Disparo.enviarTesteWhatsapp(campanha, telefoneTeste);
+            CanalEnvio.Resultado r = EnvioTeste.porWhatsapp(campanha, telefoneTeste);
             if (!r.isSucesso()) {
                 Util.erro("O provedor recusou a mensagem: " + r.getErro());
             } else if (r.isSimulado()) {
@@ -330,8 +333,8 @@ public class CampanhaVM {
     }
 
     private String mensagemWhatsapp() {
-        return Disparo.whatsapp(campanha, Disparo.linkRastreado(TOKEN_EXEMPLO), Disparo.linkNewsletter(TOKEN_EXEMPLO),
-                Disparo.linkDescadastro(Util.sha256("exemplo")));
+        return MontadorWhatsapp.texto(campanha, LinksPublicos.rastreado(TOKEN_EXEMPLO), LinksPublicos.newsletter(TOKEN_EXEMPLO),
+                LinksPublicos.descadastro(Util.sha256("exemplo")));
     }
 
     public String getPreviaWhatsapp() {
@@ -339,7 +342,7 @@ public class CampanhaVM {
             return "";
         }
         String mensagem = mensagemWhatsapp();
-        String texto = "<div class=\"texto\">" + Disparo.whatsappEmHtml(mensagem) + "</div>";
+        String texto = "<div class=\"texto\">" + MontadorWhatsapp.emHtml(mensagem) + "</div>";
         if (Util.vazio(campanha.getImagemWhatsapp())) {
             return balao(texto);
         }

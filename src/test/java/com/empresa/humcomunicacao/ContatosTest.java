@@ -11,8 +11,9 @@ import org.junit.jupiter.api.Test;
 import com.empresa.humcomunicacao.model.Contato;
 import com.empresa.humcomunicacao.model.Segmento;
 import com.empresa.humcomunicacao.service.ContatoService;
-import com.empresa.humcomunicacao.service.Planilha;
 import com.empresa.humcomunicacao.service.RegraNegocioException;
+import com.empresa.humcomunicacao.service.importacao.Planilha;
+import com.empresa.humcomunicacao.service.importacao.ResultadoImportacao;
 import com.empresa.humcomunicacao.util.Util;
 
 class ContatosTest extends BancoDeTeste {
@@ -75,15 +76,15 @@ class ContatosTest extends BancoDeTeste {
                 + "529.982.247-25;Ana;(44) 99999-0001;ana@uem.br;Enfermagem\n"
                 + "111.444.777-35;Bruno;;bruno@uem.br;Farmácia\n"
                 + ";;;;\n";
-        ContatoService.Importacao r = service.importar(csv.getBytes(StandardCharsets.UTF_8), "contatos.csv", false);
-        assertEquals(2, r.novos);
-        assertEquals(2, r.segmentosCriados);
+        ResultadoImportacao r = service.importar(csv.getBytes(StandardCharsets.UTF_8), "contatos.csv", false);
+        assertEquals(2, r.getNovos());
+        assertEquals(2, r.getSegmentosCriados());
         assertEquals(2, service.contar(null, null, null));
-        assertNull(r.recusadas);
+        assertNull(r.getPlanilhaRecusadas());
 
         service.descadastrar("52998224725");
         r = service.importar(csv.getBytes(StandardCharsets.UTF_8), "contatos.csv", true);
-        assertEquals(1, r.descadastradosMantidos);
+        assertEquals(1, r.getDescadastradosMantidos());
         assertTrue(service.buscarPorCpf("52998224725").isDescadastrado());
     }
 
@@ -96,16 +97,16 @@ class ContatosTest extends BancoDeTeste {
                 + "123.456.789-00;Diego;;diego@uem.br;Médicos\n"
                 + "390.533.447-05;Eva;;;Médicos\n"
                 + ";Fábio;123;fabio@;Médicos\n";
-        ContatoService.Importacao r = service.importar(csv.getBytes(StandardCharsets.UTF_8), "contatos.csv", false);
-        assertEquals(2, r.novos);
-        assertEquals(4, r.ignorados);
+        ResultadoImportacao r = service.importar(csv.getBytes(StandardCharsets.UTF_8), "contatos.csv", false);
+        assertEquals(2, r.getNovos());
+        assertEquals(4, r.getRecusados());
         assertEquals(2, service.contar(null, null, null));
         assertEquals(List.of("ana@uem.br"), service.buscarPorCpf("52998224725").getEmails());
         assertEquals("(44) 99999-0002", service.buscarPorCpf("11144477735").getTelefone());
 
-        assertNotNull(r.recusadas);
+        assertNotNull(r.getPlanilhaRecusadas());
         try (org.apache.poi.ss.usermodel.Workbook wb = org.apache.poi.ss.usermodel.WorkbookFactory
-                .create(new java.io.ByteArrayInputStream(r.recusadas))) {
+                .create(new java.io.ByteArrayInputStream(r.getPlanilhaRecusadas()))) {
             org.apache.poi.ss.usermodel.Sheet aba = wb.getSheetAt(0);
             assertEquals(4, aba.getLastRowNum());
             assertEquals("CPF", aba.getRow(0).getCell(0).getStringCellValue());

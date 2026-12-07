@@ -23,6 +23,7 @@ import com.empresa.humcomunicacao.model.Contato;
 import com.empresa.humcomunicacao.model.Segmento;
 import com.empresa.humcomunicacao.service.ContatoService;
 import com.empresa.humcomunicacao.service.RegraNegocioException;
+import com.empresa.humcomunicacao.service.importacao.ResultadoImportacao;
 import com.empresa.humcomunicacao.util.Util;
 
 public class ContatosVM {
@@ -360,15 +361,15 @@ public class ContatosVM {
     private void executarImportacao(boolean substituir) {
         try {
             byte[] conteudo = arquivo.isBinary() ? arquivo.getByteData() : arquivo.getStringData().getBytes(StandardCharsets.UTF_8);
-            ContatoService.Importacao r = service.importar(conteudo, arquivo.getName(), substituir);
+            ResultadoImportacao r = service.importar(conteudo, arquivo.getName(), substituir);
             importando = false;
             recarregar();
-            String avisos = r.avisos.isEmpty() ? "" : "\n\nAvisos:\n" + String.join("\n", r.avisos);
-            if (r.recusadas == null) {
+            String avisos = r.getAvisos().isEmpty() ? "" : "\n\nAvisos:\n" + String.join("\n", r.getAvisos());
+            if (!r.isTemRecusadas()) {
                 Messagebox.show(r.getMensagem() + avisos, "Importação concluída", Messagebox.OK, Messagebox.INFORMATION);
                 return;
             }
-            byte[] recusadas = r.recusadas;
+            byte[] recusadas = r.getPlanilhaRecusadas();
             String nome = "linhas-recusadas-" + arquivo.getName().replaceFirst("\\.[^.]*$", "") + ".xlsx";
             Messagebox.show(r.getMensagem() + avisos + "\n\nBaixe a planilha das linhas recusadas para ver o erro de cada uma, "
                     + "corrigir e importar de novo.", "Importação concluída",

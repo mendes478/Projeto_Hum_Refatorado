@@ -19,9 +19,11 @@ import com.empresa.humcomunicacao.integracao.CanalEnvio;
 import com.empresa.humcomunicacao.model.Campanha;
 import com.empresa.humcomunicacao.model.Envio;
 import com.empresa.humcomunicacao.service.ContatoService;
-import com.empresa.humcomunicacao.service.Disparo;
+import com.empresa.humcomunicacao.service.EnvioTeste;
 import com.empresa.humcomunicacao.service.Metricas;
 import com.empresa.humcomunicacao.service.RegraNegocioException;
+import com.empresa.humcomunicacao.service.ResumoMetricas;
+import com.empresa.humcomunicacao.service.SincronizacaoEventos;
 import com.empresa.humcomunicacao.util.Config;
 import com.empresa.humcomunicacao.util.Util;
 
@@ -57,11 +59,11 @@ public class InicioVM {
     private String periodo = "30";
     private long inscritos;
     private long descadastrados;
-    private Metricas.Resumo resumo = new Metricas.Resumo();
+    private ResumoMetricas resumo = new ResumoMetricas();
     private List<Coluna> colunas = new ArrayList<>();
     private long eixo = 4;
     private Campanha ultima;
-    private Metricas.Resumo resumoUltima = new Metricas.Resumo();
+    private ResumoMetricas resumoUltima = new ResumoMetricas();
     private long emailsHoje;
     private long whatsappsHoje;
     private String atualizadoEm;
@@ -86,14 +88,14 @@ public class InicioVM {
             List<Campanha> campanhas = new ArrayList<>(metricas.campanhasDoPeriodo(inicio, fim));
             campanhas = campanhas.subList(0, Math.min(6, campanhas.size()));
             Collections.reverse(campanhas);
-            List<Metricas.Resumo> resumos = new ArrayList<>();
+            List<ResumoMetricas> resumos = new ArrayList<>();
             long maior = 0;
             for (Campanha c : campanhas) {
-                Metricas.Resumo r = metricas.resumoDaCampanha(c.getId());
+                ResumoMetricas r = metricas.resumoDaCampanha(c.getId());
                 resumos.add(r);
                 maior = Math.max(maior, Math.max(r.getAberturasUnicas(), r.getCliques()));
             }
-            eixo = Math.max(4, Metricas.eixoRedondo(maior));
+            eixo = Math.max(4, ResumoMetricas.eixoRedondo(maior));
             eixo += (4 - eixo % 4) % 4;
             colunas = new ArrayList<>();
             for (int i = 0; i < campanhas.size(); i++) {
@@ -103,7 +105,7 @@ public class InicioVM {
 
             List<Campanha> ultimas = metricas.ultimasEnviadas(1);
             ultima = ultimas.isEmpty() ? null : ultimas.get(0);
-            resumoUltima = ultima == null ? new Metricas.Resumo() : metricas.resumoDaCampanha(ultima.getId());
+            resumoUltima = ultima == null ? new ResumoMetricas() : metricas.resumoDaCampanha(ultima.getId());
 
             emailsHoje = metricas.enviadasDesde(Envio.Canal.EMAIL, LocalDate.now().atStartOfDay());
             whatsappsHoje = metricas.enviadasDesde(Envio.Canal.WHATSAPP, LocalDate.now().atStartOfDay());
@@ -131,7 +133,7 @@ public class InicioVM {
     @NotifyChange("*")
     public void buscarMetricas() {
         try {
-            int novos = metricas.sincronizarBrevo();
+            int novos = new SincronizacaoEventos().sincronizar();
             carregar();
             Util.sucesso(novos + " evento(s) novo(s) recebido(s) do Brevo.");
         } catch (Exception e) {
@@ -176,7 +178,7 @@ public class InicioVM {
     @Command
     public void enviarTeste() {
         try {
-            CanalEnvio.Resultado r = Disparo.enviarTeste(Envio.Canal.valueOf(canalTeste), destinoTeste);
+            CanalEnvio.Resultado r = EnvioTeste.doCanal(Envio.Canal.valueOf(canalTeste), destinoTeste);
             if (!r.isSucesso()) {
                 Util.erro("O provedor recusou a mensagem: " + r.getErro());
                 return;
@@ -233,7 +235,7 @@ public class InicioVM {
 
     public long getInscritos() { return inscritos; }
     public long getDescadastrados() { return descadastrados; }
-    public Metricas.Resumo getResumo() { return resumo; }
+    public ResumoMetricas getResumo() { return resumo; }
     public List<Coluna> getColunas() { return colunas; }
     public long getEixo() { return eixo; }
     public long getEixoMeio() { return eixo / 2; }

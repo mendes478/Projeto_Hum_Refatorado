@@ -6,6 +6,7 @@ import java.util.Optional;
 import com.empresa.humcomunicacao.integracao.Brevo;
 import com.empresa.humcomunicacao.integracao.CanalEnvio;
 import com.empresa.humcomunicacao.integracao.InChats;
+import com.empresa.humcomunicacao.model.Envio;
 
 public final class Config {
 
@@ -58,6 +59,10 @@ public final class Config {
 
     public static Brevo brevo() {
         return brevoDeTeste != null ? brevoDeTeste : new Brevo();
+    }
+
+    public static CanalEnvio canal(Envio.Canal canal) {
+        return canal == Envio.Canal.EMAIL ? canalEmail() : canalWhatsapp();
     }
 
     public static CanalEnvio canalEmail() {

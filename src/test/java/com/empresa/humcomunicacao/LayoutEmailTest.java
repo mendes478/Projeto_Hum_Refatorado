@@ -16,10 +16,11 @@ import com.empresa.humcomunicacao.model.Campanha;
 import com.empresa.humcomunicacao.model.ImagemEmail;
 import com.empresa.humcomunicacao.service.CampanhaService;
 import com.empresa.humcomunicacao.service.ContatoService;
-import com.empresa.humcomunicacao.service.Disparo;
+import com.empresa.humcomunicacao.service.EnvioTeste;
 import com.empresa.humcomunicacao.service.ImagemEmailService;
 import com.empresa.humcomunicacao.service.LayoutEmail;
 import com.empresa.humcomunicacao.service.RegraNegocioException;
+import com.empresa.humcomunicacao.service.mensagem.MontadorEmail;
 import com.empresa.humcomunicacao.util.Config;
 
 class LayoutEmailTest extends BancoDeTeste {
@@ -136,7 +137,7 @@ class LayoutEmailTest extends BancoDeTeste {
         assertFalse(c.isTemLayoutEmail());
         c.setConteudo("Começa segunda.");
         c.setLinkNoticia("https://hum.uem.br/vacina");
-        String html = Disparo.emailHtml(c, "https://hum/d");
+        String html = MontadorEmail.html(c, "https://hum/d");
         assertTrue(html.contains("Começa segunda."));
         assertTrue(html.contains("Ler a notícia completa"));
         assertTrue(html.contains("Não quero mais receber estas mensagens"));
@@ -144,7 +145,7 @@ class LayoutEmailTest extends BancoDeTeste {
 
     @Test
     void versaoEmTextoSemMensagemVemDoLayout() {
-        String texto = Disparo.emailTexto(comLayout(false), "https://hum/d");
+        String texto = MontadorEmail.texto(comLayout(false), "https://hum/d");
         assertTrue(texto.contains("Vacina da *gripe*"));
         assertTrue(texto.contains("Saiba mais (https://hum.uem.br/vacina)"));
         assertTrue(texto.endsWith("Para não receber mais estas mensagens: https://hum/d"));
@@ -156,7 +157,7 @@ class LayoutEmailTest extends BancoDeTeste {
     void versaoEmTextoUsaAMensagemQuandoExiste() {
         Campanha c = comLayout(false);
         c.setConteudo("Resumo escrito à mão.");
-        String texto = Disparo.emailTexto(c, "https://hum/d");
+        String texto = MontadorEmail.texto(c, "https://hum/d");
         assertTrue(texto.contains("Resumo escrito à mão."));
         assertFalse(texto.contains("gripe*"));
     }
@@ -219,7 +220,7 @@ class LayoutEmailTest extends BancoDeTeste {
     @Test
     void emailDeTesteMandaOQueEstaNaTelaSemSalvarNada() {
         Campanha c = comLayout(false);
-        assertTrue(Disparo.enviarTesteEmail(c, " kawa@uem.br ").isSucesso());
+        assertTrue(EnvioTeste.porEmail(c, " kawa@uem.br ").isSucesso());
         CanalEnvio.Mensagem m = email.recebidas.get(0);
         assertEquals("kawa@uem.br", m.getDestino());
         assertEquals("[Teste] Vacina da gripe", m.getAssunto());
@@ -231,9 +232,9 @@ class LayoutEmailTest extends BancoDeTeste {
 
     @Test
     void emailDeTesteValida() {
-        assertThrows(RegraNegocioException.class, () -> Disparo.enviarTesteEmail(comLayout(false), "x"));
+        assertThrows(RegraNegocioException.class, () -> EnvioTeste.porEmail(comLayout(false), "x"));
         Campanha vazia = new Campanha();
-        assertThrows(RegraNegocioException.class, () -> Disparo.enviarTesteEmail(vazia, "kawa@uem.br"));
+        assertThrows(RegraNegocioException.class, () -> EnvioTeste.porEmail(vazia, "kawa@uem.br"));
         assertTrue(email.recebidas.isEmpty());
     }
 

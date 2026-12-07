@@ -10,6 +10,10 @@ import com.empresa.humcomunicacao.dao.ContatoDAO;
 import com.empresa.humcomunicacao.model.Campanha;
 import com.empresa.humcomunicacao.model.Contato;
 import com.empresa.humcomunicacao.model.Envio;
+import com.empresa.humcomunicacao.service.mensagem.ConteudoCampanha;
+import com.empresa.humcomunicacao.service.mensagem.LinksPublicos;
+import com.empresa.humcomunicacao.service.mensagem.MontadorEmail;
+import com.empresa.humcomunicacao.service.mensagem.MontadorWhatsapp;
 
 public final class NewsletterWeb {
 
@@ -41,17 +45,17 @@ public final class NewsletterWeb {
         }
         Campanha campanha = envio.getCampanha();
         Contato contato = envio.getCpf() == null ? null : ContatoDAO.buscarPorCpf(envio.getCpf());
-        String descadastro = contato == null ? "#" : Disparo.linkDescadastro(contato.getTokenDescadastro());
+        String descadastro = contato == null ? "#" : LinksPublicos.descadastro(contato.getTokenDescadastro());
         return paginaDe(campanha, descadastro);
     }
 
     public static String guardarTeste(Campanha campanha) {
         String token = PREFIXO_TESTE + UUID.randomUUID();
-        TESTES.put(token, paginaDe(campanha, Disparo.linkDescadastro("teste")));
+        TESTES.put(token, paginaDe(campanha, LinksPublicos.descadastro("teste")));
         return token;
     }
 
     private static String paginaDe(Campanha campanha, String descadastro) {
-        return LayoutEmail.paginaWeb(Disparo.emailHtml(campanha, descadastro), Disparo.assunto(campanha), Disparo.urlImagemWhatsapp(campanha));
+        return LayoutEmail.paginaWeb(MontadorEmail.html(campanha, descadastro), ConteudoCampanha.assunto(campanha), MontadorWhatsapp.urlImagem(campanha));
     }
 }

@@ -60,7 +60,7 @@ public class CampanhaService {
         c.setStatus(Campanha.Status.AGENDADA);
         c.setDataAgendamento(LocalDateTime.now());
         Campanha salva = CampanhaDAO.salvar(c);
-        Disparo.dispararAgora(salva.getId());
+        Agendador.dispararAgora(salva.getId());
         return salva;
     }
 

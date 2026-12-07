@@ -3,9 +3,9 @@ package com.empresa.humcomunicacao.util;
 import java.util.logging.Logger;
 
 import com.empresa.humcomunicacao.dao.Dao;
+import com.empresa.humcomunicacao.service.Agendador;
 import com.empresa.humcomunicacao.service.ContaService;
 import com.empresa.humcomunicacao.service.ContatoService;
-import com.empresa.humcomunicacao.service.Disparo;
 
 import jakarta.servlet.ServletContextEvent;
 import jakarta.servlet.ServletContextListener;
@@ -29,7 +29,7 @@ public class Inicializacao implements ServletContextListener {
                 new ContatoService().criarSegmentosPadrao();
                 new ContaService().garantirContaInicial();
                 if (Config.lerBooleano("HUM_AGENDADOR_ATIVO", true)) {
-                    Disparo.iniciar();
+                    Agendador.iniciar();
                 }
                 LOG.info("Banco conectado; aplicação pronta.");
                 return;
@@ -50,7 +50,7 @@ public class Inicializacao implements ServletContextListener {
         if (tarefa != null) {
             tarefa.interrupt();
         }
-        Disparo.parar();
+        Agendador.parar();
         Dao.fechar();
     }
 }

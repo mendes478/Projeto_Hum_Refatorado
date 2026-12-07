@@ -19,8 +19,11 @@ import com.empresa.humcomunicacao.model.Segmento;
 import com.empresa.humcomunicacao.service.CampanhaService;
 import com.empresa.humcomunicacao.service.ContatoService;
 import com.empresa.humcomunicacao.service.Disparo;
+import com.empresa.humcomunicacao.service.EnvioTeste;
 import com.empresa.humcomunicacao.service.LayoutEmail;
 import com.empresa.humcomunicacao.service.RegraNegocioException;
+import com.empresa.humcomunicacao.service.mensagem.ConteudoCampanha;
+import com.empresa.humcomunicacao.service.mensagem.MontadorWhatsapp;
 import com.empresa.humcomunicacao.util.Config;
 
 class CampanhasTest extends BancoDeTeste {
@@ -68,7 +71,7 @@ class CampanhasTest extends BancoDeTeste {
         Campanha c = nova(true);
         c.setConteudo("<p>Começa <b>segunda</b>.</p><p>Inscrições: <a href=\"https://hum.uem.br/inscricao\">formulário</a>"
                 + "<br/>Mapa: https://hum.uem.br/mapa.</p><p>Mais em https://hum.uem.br/vacina</p>");
-        String texto = Disparo.whatsapp(c, "https://hum.local/r/TOKEN", null, "https://hum.local/descadastro.zul?t=ABC");
+        String texto = MontadorWhatsapp.texto(c, "https://hum.local/r/TOKEN", null, "https://hum.local/descadastro.zul?t=ABC");
         assertEquals("*Vacina da gripe*\n\n"
                 + "Começa *segunda*.\n\n"
                 + "Inscrições: formulário (https://hum.local/r/TOKEN/1)\n"
@@ -79,7 +82,7 @@ class CampanhasTest extends BancoDeTeste {
                 + LayoutEmail.AVISO_DADOS + "\n"
                 + "Para não receber mais estas mensagens: https://hum.local/descadastro.zul?t=ABC", texto);
         assertEquals(List.of("https://hum.uem.br/vacina", "https://hum.uem.br/inscricao", "https://hum.uem.br/mapa"),
-                Disparo.links(c));
+                ConteudoCampanha.links(c));
     }
 
     @Test
@@ -101,7 +104,7 @@ class CampanhasTest extends BancoDeTeste {
 
     @Test
     void conteudoEmTextoPuroNaoMuda() {
-        assertEquals("Linha 1\nLinha 2 < 3", Disparo.textoWhatsapp("  Linha 1\r\nLinha 2 < 3 "));
+        assertEquals("Linha 1\nLinha 2 < 3", ConteudoCampanha.textoSimples("  Linha 1\r\nLinha 2 < 3 "));
     }
 
     @Test
@@ -287,8 +290,8 @@ class CampanhasTest extends BancoDeTeste {
 
     @Test
     void mensagemDeTesteUsaOCanal() {
-        assertTrue(Disparo.enviarTeste(Envio.Canal.WHATSAPP, "(44) 99999-0001").isSucesso());
+        assertTrue(EnvioTeste.doCanal(Envio.Canal.WHATSAPP, "(44) 99999-0001").isSucesso());
         assertEquals(1, whatsapp.recebidas.size());
-        assertThrows(RegraNegocioException.class, () -> Disparo.enviarTeste(Envio.Canal.EMAIL, "x"));
+        assertThrows(RegraNegocioException.class, () -> EnvioTeste.doCanal(Envio.Canal.EMAIL, "x"));
     }
 }

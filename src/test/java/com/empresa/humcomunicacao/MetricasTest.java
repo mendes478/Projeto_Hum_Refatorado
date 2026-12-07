@@ -17,7 +17,11 @@ import com.empresa.humcomunicacao.model.EventoEnvio;
 import com.empresa.humcomunicacao.service.CampanhaService;
 import com.empresa.humcomunicacao.service.ContatoService;
 import com.empresa.humcomunicacao.service.Metricas;
-import com.empresa.humcomunicacao.service.Relatorio;
+import com.empresa.humcomunicacao.service.ResumoMetricas;
+import com.empresa.humcomunicacao.service.SincronizacaoEventos;
+import com.empresa.humcomunicacao.service.relatorio.DadosRelatorio;
+import com.empresa.humcomunicacao.service.relatorio.RelatorioExcel;
+import com.empresa.humcomunicacao.service.relatorio.RelatorioPdf;
 import com.empresa.humcomunicacao.util.Config;
 
 class MetricasTest extends BancoDeTeste {
@@ -46,7 +50,7 @@ class MetricasTest extends BancoDeTeste {
         Envio whats = CampanhaDAO.envios(campanha.getId()).stream().filter(e -> e.getCanal() == Envio.Canal.WHATSAPP).findFirst().get();
         assertEquals("https://hum.uem.br/boletim", metricas.registrarClique(whats.getTokenRastreio()));
         assertNull(metricas.registrarClique("inexistente"));
-        Metricas.Resumo r = metricas.resumoDaCampanha(campanha.getId());
+        ResumoMetricas r = metricas.resumoDaCampanha(campanha.getId());
         assertEquals(1, r.getCliques());
         assertEquals(1, r.getCliquesWhatsapp());
         assertEquals(2, r.getContatosAlcancados());
@@ -64,9 +68,9 @@ class MetricasTest extends BancoDeTeste {
                     + "\",\"link\":\"https://hum.uem.br/boletim\"},{\"email\":\"x@y.z\",\"date\":\"" + data + "\",\"tag\":\"outra\"}]}");
         };
         Config.usarBrevo(new Brevo(http, "xkeysib-x", "hum@uem.br", "HUM"));
-        assertEquals(3, metricas.sincronizarBrevo());
-        assertEquals(0, metricas.sincronizarBrevo());
-        Metricas.Resumo r = metricas.resumoDaCampanha(campanha.getId());
+        assertEquals(3, new SincronizacaoEventos().sincronizar());
+        assertEquals(0, new SincronizacaoEventos().sincronizar());
+        ResumoMetricas r = metricas.resumoDaCampanha(campanha.getId());
         assertEquals(1, r.getEntregues());
         assertEquals(1, r.getAberturas());
         assertEquals(100.0, r.getTaxaAbertura(), 0.01);
@@ -76,7 +80,7 @@ class MetricasTest extends BancoDeTeste {
     void resumoDoPeriodoSomaCampanhas() {
         CampanhaDAO.registrarEventos(List.of(new EventoEnvio(campanha.getId(), Envio.Canal.EMAIL, EventoEnvio.Tipo.ABERTURA,
                 "bruno@uem.br", LocalDateTime.now().minusDays(1).withHour(9), null, "k1")));
-        Metricas.Resumo r = metricas.resumoDoPeriodo(LocalDateTime.now().minusDays(7), LocalDateTime.now().plusMinutes(1));
+        ResumoMetricas r = metricas.resumoDoPeriodo(LocalDateTime.now().minusDays(7), LocalDateTime.now().plusMinutes(1));
         assertEquals(1, r.getCampanhas());
         assertEquals(2, r.getTotalEnviados());
         assertEquals(9, r.getHoraPico());
@@ -122,8 +126,8 @@ class MetricasTest extends BancoDeTeste {
         long enviadosAntes = metricas.resumoDaCampanha(campanha.getId()).getEnviadosEmail();
         brevoResponde(java.util.Map.of("hardBounces", evento(bruno, bruno.getMessageId(), "550 5.1.1 User unknown", 0)));
 
-        assertEquals(1, metricas.sincronizarBrevo());
-        assertEquals(0, metricas.sincronizarBrevo(), "não deve contar o mesmo bounce duas vezes");
+        assertEquals(1, new SincronizacaoEventos().sincronizar());
+        assertEquals(0, new SincronizacaoEventos().sincronizar(), "não deve contar o mesmo bounce duas vezes");
 
         Envio depois = CampanhaDAO.envios(campanha.getId()).stream().filter(e -> e.getId().equals(bruno.getId())).findFirst().get();
         assertEquals(Envio.Status.FALHOU, depois.getStatus());
@@ -132,7 +136,7 @@ class MetricasTest extends BancoDeTeste {
         assertTrue(depois.getErro().contains("hard bounce"));
         assertTrue(depois.getErro().contains("550 5.1.1 User unknown"));
 
-        Metricas.Resumo r = metricas.resumoDaCampanha(campanha.getId());
+        ResumoMetricas r = metricas.resumoDaCampanha(campanha.getId());
         assertEquals(1, r.getFalhas());
         assertEquals(enviadosAntes - 1, r.getEnviadosEmail(), "não entregue não conta como enviado nas taxas");
         assertEquals(Campanha.Status.ENVIADA_COM_FALHAS, CampanhaDAO.buscar(campanha.getId()).getStatus());
@@ -145,7 +149,7 @@ class MetricasTest extends BancoDeTeste {
     void eventoSemMessageIdConhecidoUsaOEmailDaCampanha() throws Exception {
         Envio bruno = emailsComoEnviadosPeloBrevo().stream().filter(e -> e.getDestino().equals("bruno@uem.br")).findFirst().get();
         brevoResponde(java.util.Map.of("blocked", evento(bruno, "<outro@brevo>", null, 0)));
-        assertEquals(1, metricas.sincronizarBrevo());
+        assertEquals(1, new SincronizacaoEventos().sincronizar());
         Envio depois = CampanhaDAO.envios(campanha.getId()).stream().filter(e -> e.getId().equals(bruno.getId())).findFirst().get();
         assertTrue(depois.isNaoEntregue());
         assertTrue(depois.getErro().startsWith("Bloqueado pelo Brevo"));
@@ -156,12 +160,12 @@ class MetricasTest extends BancoDeTeste {
         Envio bruno = emailsComoEnviadosPeloBrevo().stream().filter(e -> e.getDestino().equals("bruno@uem.br")).findFirst().get();
         String semSinais = bruno.getMessageId().substring(1, bruno.getMessageId().length() - 1);
         brevoResponde(java.util.Map.of("softBounces", evento(bruno, bruno.getMessageId(), "mailbox full", 0)));
-        metricas.sincronizarBrevo();
+        new SincronizacaoEventos().sincronizar();
         assertTrue(CampanhaDAO.envios(campanha.getId()).stream().anyMatch(e -> e.getId().equals(bruno.getId()) && e.isNaoEntregue()));
 
         brevoResponde(java.util.Map.of("softBounces", evento(bruno, bruno.getMessageId(), "mailbox full", 0),
                 "delivered", evento(bruno, semSinais, null, 5)));
-        metricas.sincronizarBrevo();
+        new SincronizacaoEventos().sincronizar();
         Envio depois = CampanhaDAO.envios(campanha.getId()).stream().filter(e -> e.getId().equals(bruno.getId())).findFirst().get();
         assertEquals(Envio.Status.ENVIADO, depois.getStatus());
         assertNull(depois.getErro());
@@ -179,12 +183,12 @@ class MetricasTest extends BancoDeTeste {
 
     @Test
     void exportaPdfEExcel() {
-        Metricas.Resumo r = metricas.resumoDaCampanha(campanha.getId());
-        byte[] pdf = Relatorio.pdf(campanha, r);
-        byte[] xlsx = Relatorio.excel(null, r);
+        ResumoMetricas r = metricas.resumoDaCampanha(campanha.getId());
+        byte[] pdf = new RelatorioPdf().gerar(new DadosRelatorio(campanha, r));
+        byte[] xlsx = new RelatorioExcel().gerar(new DadosRelatorio(null, r));
         assertEquals("%PDF", new String(pdf, 0, 4));
         assertEquals('P', xlsx[0]);
-        assertTrue(Relatorio.nomeArquivo(campanha, "pdf").endsWith(".pdf"));
-        assertTrue(Metricas.eixoRedondo(430) >= 430);
+        assertTrue(new RelatorioPdf().nomeArquivo(new DadosRelatorio(campanha, r)).endsWith(".pdf"));
+        assertTrue(ResumoMetricas.eixoRedondo(430) >= 430);
     }
 }

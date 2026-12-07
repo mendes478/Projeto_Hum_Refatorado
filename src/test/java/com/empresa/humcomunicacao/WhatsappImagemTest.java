@@ -17,12 +17,14 @@ import com.empresa.humcomunicacao.model.Campanha;
 import com.empresa.humcomunicacao.model.Envio;
 import com.empresa.humcomunicacao.service.CampanhaService;
 import com.empresa.humcomunicacao.service.ContatoService;
-import com.empresa.humcomunicacao.service.Disparo;
+import com.empresa.humcomunicacao.service.EnvioTeste;
 import com.empresa.humcomunicacao.service.ImagemEmailService;
 import com.empresa.humcomunicacao.service.LayoutEmail;
 import com.empresa.humcomunicacao.service.Metricas;
 import com.empresa.humcomunicacao.service.NewsletterWeb;
 import com.empresa.humcomunicacao.service.RegraNegocioException;
+import com.empresa.humcomunicacao.service.ResumoMetricas;
+import com.empresa.humcomunicacao.service.mensagem.MontadorWhatsapp;
 import com.empresa.humcomunicacao.util.Config;
 
 class WhatsappImagemTest extends BancoDeTeste {
@@ -99,16 +101,16 @@ class WhatsappImagemTest extends BancoDeTeste {
     @Test
     void imagemDoSistemaSoVaiComEnderecoPublico() {
         Campanha c = comLayout();
-        assertEquals(ENDERECO + ARTE, Disparo.urlImagemWhatsapp(c));
+        assertEquals(ENDERECO + ARTE, MontadorWhatsapp.urlImagem(c));
 
         System.setProperty("HUM_URL_BASE", "http://localhost:8080");
-        assertNull(Disparo.urlImagemWhatsapp(c));
+        assertNull(MontadorWhatsapp.urlImagem(c));
 
         c.setImagemWhatsapp("https://site.com/arte.png");
-        assertEquals("https://site.com/arte.png", Disparo.urlImagemWhatsapp(c));
+        assertEquals("https://site.com/arte.png", MontadorWhatsapp.urlImagem(c));
 
         c.setImagemWhatsapp(null);
-        assertNull(Disparo.urlImagemWhatsapp(c));
+        assertNull(MontadorWhatsapp.urlImagem(c));
     }
 
     @Test
@@ -135,7 +137,7 @@ class WhatsappImagemTest extends BancoDeTeste {
     @Test
     void comLayoutAMensagemApontaParaAVersaoWeb() {
         Campanha c = comLayout();
-        String texto = Disparo.whatsapp(c, "https://h/r/T", "https://h/newsletter/T", "https://h/d");
+        String texto = MontadorWhatsapp.texto(c, "https://h/r/T", "https://h/newsletter/T", "https://h/d");
         assertEquals("*Vacina da gripe*\n\nComeça segunda.\n\nVer a newsletter completa: https://h/newsletter/T\n\n"
                 + "_HUM Comunicação · Hospital Universitário Regional de Maringá_\n" + LayoutEmail.AVISO_DADOS
                 + "\nPara não receber mais estas mensagens: https://h/d", texto);
@@ -143,7 +145,7 @@ class WhatsappImagemTest extends BancoDeTeste {
 
     @Test
     void semLayoutNaoHaVersaoWeb() {
-        String texto = Disparo.whatsapp(campanha(), "https://h/r/T", "https://h/newsletter/T", "https://h/d");
+        String texto = MontadorWhatsapp.texto(campanha(), "https://h/r/T", "https://h/newsletter/T", "https://h/d");
         assertFalse(texto.contains("newsletter"));
     }
 
@@ -151,7 +153,7 @@ class WhatsappImagemTest extends BancoDeTeste {
     void semAssuntoNaoQuebraAPrevia() {
         Campanha c = new Campanha();
         c.setConteudo("Só o texto.");
-        assertTrue(Disparo.whatsapp(c, null, null, "https://h/d").startsWith("Só o texto."));
+        assertTrue(MontadorWhatsapp.texto(c, null, null, "https://h/d").startsWith("Só o texto."));
     }
 
     @Test
@@ -159,7 +161,7 @@ class WhatsappImagemTest extends BancoDeTeste {
         Campanha c = campanha();
         c.setLinkNoticia("https://hum.uem.br/vacina");
         c.setConteudo("Veja https://hum.uem.br/mapa.");
-        String texto = Disparo.whatsapp(c, null, null, "https://h/d");
+        String texto = MontadorWhatsapp.texto(c, null, null, "https://h/d");
         assertTrue(texto.contains("Veja https://hum.uem.br/mapa."));
         assertTrue(texto.contains("Leia a notícia completa: https://hum.uem.br/vacina"));
     }
@@ -183,7 +185,7 @@ class WhatsappImagemTest extends BancoDeTeste {
 
     @Test
     void previaFormataComoOWhatsappESemDeixarHtmlPassar() {
-        String html = Disparo.whatsappEmHtml("*Título*\n_itálico_ ~riscado~ <script>x</script>\nhttps://h/d?t=a_b_c");
+        String html = MontadorWhatsapp.emHtml("*Título*\n_itálico_ ~riscado~ <script>x</script>\nhttps://h/d?t=a_b_c");
         assertTrue(html.startsWith("<b>Título</b><br/><i>itálico</i> <s>riscado</s> &lt;script&gt;"));
         assertFalse(html.contains("<script"));
         assertTrue(html.contains("<span class=\"link\">https://h/d?t=a_b_c</span>"));
@@ -281,9 +283,9 @@ class WhatsappImagemTest extends BancoDeTeste {
         Campanha c = service.enviarAgora(comLayout(), "t");
         String token = envioDe(c).getTokenRastreio();
         NewsletterWeb.pagina(token, true);
-        Metricas.Resumo resumo = new Metricas().resumoDaCampanha(c.getId());
+        ResumoMetricas resumo = new Metricas().resumoDaCampanha(c.getId());
         assertEquals(1, resumo.getCliquesWhatsapp());
-        assertEquals(List.of(ENDERECO + "/newsletter"), resumo.getLinks().stream().map(Metricas.LinkClicado::getLink).collect(Collectors.toList()));
+        assertEquals(List.of(ENDERECO + "/newsletter"), resumo.getLinks().stream().map(ResumoMetricas.LinkClicado::getLink).collect(Collectors.toList()));
         assertEquals(0, resumo.getAberturas());
     }
 
@@ -306,7 +308,7 @@ class WhatsappImagemTest extends BancoDeTeste {
     void whatsappDeTesteMandaOQueEstaNaTelaComVersaoWebQueAbre() {
         Campanha c = comLayout();
         c.setLinkNoticia("https://hum.uem.br/vacina");
-        assertTrue(Disparo.enviarTesteWhatsapp(c, "(44) 99999-0001").isSucesso());
+        assertTrue(EnvioTeste.porWhatsapp(c, "(44) 99999-0001").isSucesso());
         CanalEnvio.Mensagem m = whatsapp.recebidas.get(0);
         assertEquals(ENDERECO + ARTE, m.getImagem());
         assertTrue(m.getTexto().contains("Leia a notícia completa: https://hum.uem.br/vacina"));
@@ -322,16 +324,16 @@ class WhatsappImagemTest extends BancoDeTeste {
 
     @Test
     void whatsappDeTesteSemLayoutNaoTemVersaoWeb() {
-        assertTrue(Disparo.enviarTesteWhatsapp(campanha(), "(44) 99999-0001").isSucesso());
+        assertTrue(EnvioTeste.porWhatsapp(campanha(), "(44) 99999-0001").isSucesso());
         assertFalse(whatsapp.recebidas.get(0).getTexto().contains("newsletter"));
     }
 
     @Test
     void whatsappDeTesteValida() {
-        assertThrows(RegraNegocioException.class, () -> Disparo.enviarTesteWhatsapp(campanha(), "123"));
+        assertThrows(RegraNegocioException.class, () -> EnvioTeste.porWhatsapp(campanha(), "123"));
         Campanha semTexto = campanha();
         semTexto.setConteudo(" ");
-        assertThrows(RegraNegocioException.class, () -> Disparo.enviarTesteWhatsapp(semTexto, "(44) 99999-0001"));
+        assertThrows(RegraNegocioException.class, () -> EnvioTeste.porWhatsapp(semTexto, "(44) 99999-0001"));
         assertTrue(whatsapp.recebidas.isEmpty());
     }
 
